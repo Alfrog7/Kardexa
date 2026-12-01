@@ -3,19 +3,27 @@ import { useSearchParams } from 'react-router'
 import { ApiError } from '@shared/api/http'
 import { useCanEdit, useCanManage } from '@shared/auth/session'
 import { businessDate, formatDateTime, formatQuantity } from '@shared/lib/format'
+import { Button } from '@shared/ui/Button'
+import { DataTableContainer } from '@shared/ui/DataTableContainer'
 import { Dialog } from '@shared/ui/Dialog'
+import { ExportButton } from '@shared/ui/ExportButton'
+import { DateField, FilterToolbar, SelectField } from '@shared/ui/FilterToolbar'
+import { Icon } from '@shared/ui/Icon'
+import { KpiStrip } from '@shared/ui/KpiStrip'
+import { PageHeader } from '@shared/ui/PageHeader'
+import { StatusBadge } from '@shared/ui/StatusBadge'
 import { Toast } from '@shared/ui/Toast'
 import {
   exportKardex,
+  exportMovements,
   getKardex,
   getProduct,
   registerAdjustment,
   type Kardex,
+  type MovementType,
   type ProductOption,
   type StockAdjustmentRequest,
 } from '../api/inventory'
-import { ExportButton } from '@shared/ui/ExportButton'
-import { Icon } from '@shared/ui/Icon'
 import { AdjustmentForm } from '../components/AdjustmentForm'
 import { MovementHistory } from '../components/MovementHistory'
 import { MOVEMENT_LABELS } from '../components/movementLabels'
@@ -26,6 +34,7 @@ import './InventoryPage.css'
 /** La API del kárdex no pagina: se empieza por un rango acotado. */
 const DEFAULT_RANGE_DAYS = 30
 
+const TYPES = Object.entries(MOVEMENT_LABELS) as [MovementType, string][]
 
 interface KardexResult {
   /** Consulta que produjo este resultado: si no es la actual, hay otra en curso. */
@@ -42,13 +51,17 @@ function daysAgo(days: number): string {
   return businessDate(new Date(Date.now() - days * 24 * 60 * 60 * 1000))
 }
 
-/** Inventario (HU-08, HU-09): kárdex de un producto y ajustes de stock. */
+/**
+ * Inventario (HU-08, HU-09): una sola vista. Arriba, las acciones de página; debajo, una barra con producto, fechas y
+ * tipo. Sin producto elegido se ve el historial general; con uno, su kárdex precedido de un resumen.
+ */
 export function InventoryPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const linkedId = searchParams.get('producto')
   const [product, setProduct] = useState<ProductOption>()
   const [from, setFrom] = useState(() => daysAgo(DEFAULT_RANGE_DAYS))
   const [to, setTo] = useState(() => daysAgo(0))
+  const [type, setType] = useState<MovementType | ''>('')
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<KardexResult>()
   const canManage = useCanManage()
@@ -100,6 +113,9 @@ export function InventoryPage() {
   const loading = !invalidRange && result?.query !== query
   // Al cambiar de producto, o con un rango inválido, no se muestra el kárdex anterior.
   const kardex = !invalidRange && result?.kardex?.productId === productId ? result?.kardex : undefined
+  const movements = kardex?.movements.filter((movement) => !type || movement.type === type) ?? []
+  const entries = movements.filter((movement) => movement.direction === 'IN').reduce((sum, m) => sum + Number(m.quantity), 0)
+  const exits = movements.filter((movement) => movement.direction === 'OUT').reduce((sum, m) => sum + Number(m.quantity), 0)
 
   /** Desde el historial: muestra el kárdex y completa el stock actual del producto. */
   function openProduct(option: ProductOption) {
@@ -126,21 +142,30 @@ export function InventoryPage() {
 
   return (
     <section className="page">
-      <header className="page__header page__header--spread">
-        <h1>Inventario</h1>
-        <div className="inventory__actions">
-          <button className="button button--secondary" type="button" onClick={() => setReceiving(true)}>
-            <Icon name="plus" />
+      <PageHeader
+        title="Inventario"
+        subtitle="Cada entrada, salida y ajuste de tu stock, con su saldo."
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>
+              <Icon name="refresh" size={16} />
+              Recargar
+            </Button>
+            {canManage ? (
+              <ExportButton
+                onExport={() => (product ? exportKardex(product.id, from, to) : exportMovements(from, to, type))}
+                disabled={invalidRange}
+              />
+            ) : null}
+          </>
+        }
+        primary={
+          <Button onClick={() => setReceiving(true)}>
+            <Icon name="plus" size={16} />
             Registrar entrada
-          </button>
-          {product && canAdjust ? (
-            <button className="button" type="button" onClick={() => setAdjusting(true)}>
-              <Icon name="sliders" />
-              Registrar ajuste
-            </button>
-          ) : null}
-        </div>
-      </header>
+          </Button>
+        }
+      />
 
       {adjusting && product ? (
         <Dialog title={`Ajustar stock de ${product.name}`} onClose={() => setAdjusting(false)}>
@@ -149,8 +174,14 @@ export function InventoryPage() {
       ) : null}
 
       {receiving ? (
-        <Dialog title="Registrar entrada de mercadería" onClose={() => setReceiving(false)}>
+        <Dialog
+          variant="drawer"
+          className="dialog--receipt"
+          title="Registrar entrada de mercadería"
+          onClose={() => setReceiving(false)}
+        >
           <ReceiptForm
+            onCancel={() => setReceiving(false)}
             onRegistered={(count) => {
               setReceiving(false)
               setNotice(count === 1 ? 'Entrada registrada: 1 producto.' : `Entrada registrada: ${count} productos.`)
@@ -169,91 +200,100 @@ export function InventoryPage() {
 
       {notice ? <Toast message={notice} onDismiss={dismissNotice} /> : null}
 
-      <p className="inventory__help muted">
-        El stock sube con las <strong>compras</strong> y las <strong>entradas</strong> de mercadería, y baja con las
-        <strong>ventas</strong>. Para una merma, un conteo físico o una corrección, elige el producto y usa «Registrar
-        ajuste».
-      </p>
-
-      {product ? (
-        <div className="inventory__selected card">
-          <div className="inventory__product">
+      <FilterToolbar
+        label="Filtros del inventario"
+        aside={kardex ? `Mostrando ${movements.length} ${movements.length === 1 ? 'movimiento' : 'movimientos'}` : undefined}
+      >
+        {product ? (
+          <span className="inventory__chip">
             <strong>{product.name}</strong>
-            <span className="muted">{product.code}</span>
-            <button className="link-button" type="button" onClick={() => setProduct(undefined)}>
-              Cambiar producto
-            </button>
-          </div>
-          {product.stock !== undefined ? (
-            <p className="inventory__stock">
-              <span className="muted">Stock actual</span>
-              <strong>{formatQuantity(product.stock)}</strong>
-            </p>
-          ) : null}
-        </div>
-      ) : (
-        <>
+            <span>{product.code}</span>
+          </span>
+        ) : (
           <ProductPicker onSelect={setProduct} />
-          <p className="muted">Elige un producto para ver su kárdex.</p>
-          <MovementHistory from={from} to={to} onOpenProduct={openProduct} />
-        </>
-      )}
+        )}
+        <DateField label="Desde" value={from} onChange={(event) => setFrom(event.target.value)} />
+        <DateField label="Hasta" value={to} onChange={(event) => setTo(event.target.value)} />
+        <SelectField label="Tipo" value={type} onChange={(event) => setType(event.target.value as MovementType | '')}>
+          <option value="">Todos</option>
+          {TYPES.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </SelectField>
+      </FilterToolbar>
 
-      {product ? (
-        <div className="inventory__range">
-          <div className="field">
-            <label htmlFor="kardex-from">Desde</label>
-            <input id="kardex-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="kardex-to">Hasta</label>
-            <input id="kardex-to" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
-          </div>
-          {canManage ? <ExportButton onExport={() => exportKardex(product.id, from, to)} disabled={invalidRange} /> : null}
-        </div>
-      ) : null}
-
-      {product && invalidRange ? (
+      {invalidRange ? (
         <p className="alert" role="alert">
           La fecha inicial no puede ser posterior a la final.
         </p>
       ) : null}
 
-      {product && loading ? (
-        <p className="muted" role="status">
-          Cargando kárdex…
-        </p>
-      ) : null}
-
-      {product && result?.error && !loading && !invalidRange ? (
-        <div className="alert" role="alert">
-          <p>{result.error}</p>
-          <button className="button button--secondary" type="button" onClick={() => setAttempt((value) => value + 1)}>
-            Reintentar
-          </button>
-        </div>
-      ) : null}
-
-      {kardex ? (
+      {product ? (
         <>
-          <dl className="inventory__balances">
-            <div className="card">
-              <dt>Saldo inicial</dt>
-              <dd>{formatQuantity(kardex.openingBalance)}</dd>
+          <div className="inventory__banner">
+            <div className="inventory__banner-head">
+              <div>
+                <p className="inventory__banner-title">{product.name}</p>
+                <p className="inventory__banner-code">{product.code}</p>
+              </div>
+              {product.stock !== undefined ? (
+                <dl className="inventory__stock">
+                  <div>
+                    <dt>Stock actual</dt>
+                    <dd>{formatQuantity(product.stock)}</dd>
+                  </div>
+                </dl>
+              ) : null}
+              <div className="inventory__banner-actions">
+                <Button variant="ghost" onClick={() => setProduct(undefined)}>
+                  Cambiar producto
+                </Button>
+                {canAdjust ? (
+                  <Button variant="secondary" onClick={() => setAdjusting(true)}>
+                    <Icon name="sliders" size={16} />
+                    Registrar ajuste
+                  </Button>
+                ) : null}
+              </div>
             </div>
-            <div className="card">
-              <dt>Saldo final</dt>
-              <dd>{formatQuantity(kardex.closingBalance)}</dd>
-            </div>
-          </dl>
+            {kardex ? (
+              <KpiStrip
+                items={[
+                  { label: 'Saldo inicial', value: formatQuantity(kardex.openingBalance) },
+                  { label: 'Entradas', value: formatQuantity(String(entries)) },
+                  { label: 'Salidas', value: formatQuantity(String(exits)) },
+                  { label: 'Saldo final', value: formatQuantity(kardex.closingBalance) },
+                ]}
+              />
+            ) : null}
+          </div>
 
-          {kardex.movements.length === 0 ? (
+          {loading && !invalidRange ? (
+            <p className="muted" role="status">
+              Cargando kárdex…
+            </p>
+          ) : null}
+
+          {result?.error && !loading && !invalidRange ? (
+            <div className="alert" role="alert">
+              <p>{result.error}</p>
+              <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>
+                Reintentar
+              </Button>
+            </div>
+          ) : null}
+
+          {kardex && movements.length === 0 ? (
             <p className="muted">
               No hay movimientos en este rango de fechas.
               {Number(kardex.closingBalance) === 0 ? ' Registra una compra o un ajuste de entrada para darle stock.' : null}
             </p>
-          ) : (
-            <div className="card data-table-card">
+          ) : null}
+
+          {kardex && movements.length > 0 ? (
+            <DataTableContainer>
               <table className="data-table">
                 <thead>
                   <tr>
@@ -273,10 +313,14 @@ export function InventoryPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {kardex.movements.map((movement) => (
+                  {movements.map((movement) => (
                     <tr key={movement.id}>
                       <td data-label="Fecha">{formatDateTime(movement.occurredAt)}</td>
-                      <td data-label="Tipo">{MOVEMENT_LABELS[movement.type]}</td>
+                      <td data-label="Tipo">
+                        <StatusBadge tone={movement.direction === 'IN' ? 'success' : 'neutral'}>
+                          {MOVEMENT_LABELS[movement.type]}
+                        </StatusBadge>
+                      </td>
                       <td data-label="Documento">{movement.sourceLabel ?? '—'}</td>
                       <td data-label="Entrada" className="data-table__number">
                         {movement.direction === 'IN' ? formatQuantity(movement.quantity) : '—'}
@@ -292,10 +336,12 @@ export function InventoryPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
-          )}
+            </DataTableContainer>
+          ) : null}
         </>
-      ) : null}
+      ) : (
+        <MovementHistory key={`${from}|${to}|${type}`} from={from} to={to} type={type} attempt={attempt} onOpenProduct={openProduct} />
+      )}
     </section>
   )
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '@shared/api/http'
+import { SearchField } from '@shared/ui/FilterToolbar'
 import { findProducts, type ProductOption } from '../api/inventory'
 
 const SEARCH_DELAY_MS = 300
@@ -14,7 +15,7 @@ interface ProductPickerProps {
   onSelect: (product: ProductOption) => void
 }
 
-/** Busca por nombre o código y ofrece los productos activos que coinciden. */
+/** Busca por nombre o código y ofrece los productos activos que coinciden, en un desplegable bajo el campo. */
 export function ProductPicker({ onSelect }: ProductPickerProps) {
   const [text, setText] = useState('')
   const [result, setResult] = useState<PickerResult>()
@@ -40,34 +41,34 @@ export function ProductPicker({ onSelect }: ProductPickerProps) {
 
   return (
     <div className="product-picker">
-      <div className="field">
-        <label htmlFor="inventory-product">Producto</label>
-        <input
-          id="inventory-product"
-          type="search"
-          placeholder="Escribe el nombre o el código"
-          value={text}
-          maxLength={100}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </div>
-      {shown?.error ? (
-        <p className="alert" role="alert">
-          {shown.error}
-        </p>
-      ) : null}
-      {shown?.options?.length === 0 ? <p className="muted">Ningún producto coincide con tu búsqueda.</p> : null}
-      {shown?.options?.length ? (
-        <ul className="product-picker__results card" aria-label="Resultados">
-          {shown.options.map((option) => (
-            <li key={option.id}>
-              <button className="link-button" type="button" onClick={() => onSelect(option)}>
-                {option.name}
-              </button>
-              <span className="muted"> · {option.code}</span>
-            </li>
-          ))}
-        </ul>
+      <SearchField
+        label="Producto"
+        placeholder="Filtrar por producto…"
+        value={text}
+        maxLength={100}
+        onChange={(event) => setText(event.target.value)}
+      />
+      {shown?.error || shown?.options ? (
+        <div className="product-picker__panel">
+          {shown.error ? (
+            <p className="alert" role="alert">
+              {shown.error}
+            </p>
+          ) : null}
+          {shown.options?.length === 0 ? <p className="muted">Ningún producto coincide con tu búsqueda.</p> : null}
+          {shown.options?.length ? (
+            <ul className="product-picker__results" aria-label="Resultados">
+              {shown.options.map((option) => (
+                <li key={option.id}>
+                  <button className="product-picker__option" type="button" onClick={() => onSelect(option)}>
+                    {option.name}
+                  </button>
+                  <span className="muted">{option.code}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
       ) : null}
     </div>
   )

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ApiError } from '@shared/api/http'
-import { useCanManage } from '@shared/auth/session'
 import { formatDateTime, formatQuantity } from '@shared/lib/format'
 import { ActionButton } from '@shared/ui/ActionButton'
-import { ExportButton } from '@shared/ui/ExportButton'
+import { Button } from '@shared/ui/Button'
+import { DataTableContainer } from '@shared/ui/DataTableContainer'
 import { Icon } from '@shared/ui/Icon'
-import { exportMovements, listMovements, type MovementPage, type MovementType, type ProductOption } from '../api/inventory'
+import { StatusBadge } from '@shared/ui/StatusBadge'
+import { listMovements, type MovementPage, type MovementType, type ProductOption } from '../api/inventory'
 import { MOVEMENT_LABELS } from './movementLabels'
 
 interface HistoryResult {
@@ -17,24 +18,21 @@ interface HistoryResult {
 interface MovementHistoryProps {
   from: string
   to: string
+  type: MovementType | ''
+  /** Cambia para volver a consultar (botón «Recargar» de la cabecera). */
+  attempt: number
   /** Abre el kárdex del producto del movimiento. */
   onOpenProduct: (product: ProductOption) => void
 }
 
-const TYPES = Object.entries(MOVEMENT_LABELS) as [MovementType, string][]
-
-/** Historial general del inventario: qué entró y salió, de qué producto, cuándo y quién lo hizo. */
-export function MovementHistory({ from: initialFrom, to: initialTo, onOpenProduct }: MovementHistoryProps) {
-  const [from, setFrom] = useState(initialFrom)
-  const [to, setTo] = useState(initialTo)
-  const [type, setType] = useState<MovementType | ''>('')
-  const canExport = useCanManage()
+/** Historial general del inventario: qué entró y salió, de qué producto, cuándo y quién lo hizo. Los filtros viven en la página. */
+export function MovementHistory({ from, to, type, attempt: outerAttempt, onOpenProduct }: MovementHistoryProps) {
   const [page, setPage] = useState(0)
-  const [attempt, setAttempt] = useState(0)
+  const [retry, setRetry] = useState(0)
   const [result, setResult] = useState<HistoryResult>()
 
   const invalidRange = Boolean(from && to && from > to)
-  const query = useMemo(() => ({ from, to, type, page, attempt }), [from, to, type, page, attempt])
+  const query = useMemo(() => ({ from, to, type, page, attempt: outerAttempt + retry }), [from, to, type, page, outerAttempt, retry])
 
   useEffect(() => {
     if (query.from && query.to && query.from > query.to) return
@@ -57,55 +55,7 @@ export function MovementHistory({ from: initialFrom, to: initialTo, onOpenProduc
   const found = invalidRange ? undefined : result?.page
 
   return (
-    <section className="inventory__history" aria-labelledby="history-title">
-      <div className="inventory__history-head">
-        <h2 id="history-title">Historial de movimientos</h2>
-        <button
-          className="button button--secondary"
-          type="button"
-          onClick={() => setAttempt((value) => value + 1)}
-        >
-          <Icon name="refresh" size={18} />
-          Recargar
-        </button>
-      </div>
-
-      <div className="toolbar">
-        <div className="field">
-          <label htmlFor="history-from">Desde</label>
-          <input id="history-from" type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(0) }} />
-        </div>
-        <div className="field">
-          <label htmlFor="history-to">Hasta</label>
-          <input id="history-to" type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(0) }} />
-        </div>
-        <div className="field">
-          <label htmlFor="history-type">Tipo</label>
-          <select
-            id="history-type"
-            value={type}
-            onChange={(event) => {
-              setType(event.target.value as MovementType | '')
-              setPage(0)
-            }}
-          >
-            <option value="">Todos</option>
-            {TYPES.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        {canExport ? <ExportButton onExport={() => exportMovements(from, to, type)} disabled={invalidRange} /> : null}
-      </div>
-
-      {invalidRange ? (
-        <p className="alert" role="alert">
-          La fecha inicial no puede ser posterior a la final.
-        </p>
-      ) : null}
-
+    <section className="inventory__history" aria-label="Historial general">
       {loading ? (
         <p className="muted" role="status">
           Cargando historial…
@@ -115,20 +65,18 @@ export function MovementHistory({ from: initialFrom, to: initialTo, onOpenProduc
       {result?.error && !loading && !invalidRange ? (
         <div className="alert" role="alert">
           <p>{result.error}</p>
-          <button className="button button--secondary" type="button" onClick={() => setAttempt((value) => value + 1)}>
+          <Button variant="secondary" onClick={() => setRetry((value) => value + 1)}>
             Reintentar
-          </button>
+          </Button>
         </div>
       ) : null}
 
       {found && found.content.length === 0 && !loading ? (
-        <div className="empty-state card">
-          <p>No hay movimientos en estas fechas. Las compras, ventas y ajustes aparecerán aquí.</p>
-        </div>
+        <p className="muted">No hay movimientos en estas fechas. Las compras, ventas y ajustes aparecerán aquí.</p>
       ) : null}
 
       {found && found.content.length > 0 ? (
-        <div className="card data-table-card">
+        <DataTableContainer>
           <table className="data-table" aria-label="Historial de movimientos">
             <thead>
               <tr>
@@ -142,7 +90,9 @@ export function MovementHistory({ from: initialFrom, to: initialTo, onOpenProduc
                   Saldo
                 </th>
                 <th scope="col">Usuario</th>
-                <th scope="col">Acciones</th>
+                <th scope="col" className="data-table__number">
+                  Acciones
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -154,9 +104,9 @@ export function MovementHistory({ from: initialFrom, to: initialTo, onOpenProduc
                     <span className="inventory__code">{productCode}</span>
                   </td>
                   <td data-label="Tipo">
-                    <span className={`movement-type movement-type--${movement.direction === 'IN' ? 'in' : 'out'}`}>
+                    <StatusBadge tone={movement.direction === 'IN' ? 'success' : 'neutral'}>
                       {MOVEMENT_LABELS[movement.type]}
-                    </span>
+                    </StatusBadge>
                   </td>
                   <td data-label="Cantidad" className="data-table__number">
                     <span className={movement.direction === 'IN' ? 'inventory__in' : 'inventory__out'}>
@@ -168,7 +118,7 @@ export function MovementHistory({ from: initialFrom, to: initialTo, onOpenProduc
                     {formatQuantity(movement.balanceAfter)}
                   </td>
                   <td data-label="Usuario">{movement.user}</td>
-                  <td data-label="Acciones">
+                  <td data-label="Acciones" className="data-table__number">
                     <ActionButton
                       icon="history"
                       label={`Ver kárdex de ${productName}`}
@@ -179,35 +129,34 @@ export function MovementHistory({ from: initialFrom, to: initialTo, onOpenProduc
               ))}
             </tbody>
           </table>
-        </div>
-      ) : null}
-
-      {found && found.totalPages > 1 ? (
-        <nav className="inventory__pagination" aria-label="Páginas del historial">
-          <button
-            className="button button--secondary button--icon"
-            type="button"
-            aria-label="Anterior"
-            title="Anterior"
-            disabled={found.page === 0 || loading}
-            onClick={() => setPage(found.page - 1)}
-          >
-            <Icon name="chevronLeft" />
-          </button>
-          <span>
-            Página {found.page + 1} de {found.totalPages} · {found.totalElements} movimientos
-          </span>
-          <button
-            className="button button--secondary button--icon"
-            type="button"
-            aria-label="Siguiente"
-            title="Siguiente"
-            disabled={found.page + 1 >= found.totalPages || loading}
-            onClick={() => setPage(found.page + 1)}
-          >
-            <Icon name="chevronRight" />
-          </button>
-        </nav>
+          {found.totalPages > 1 ? (
+            <nav className="inventory__pagination" aria-label="Páginas del historial">
+              <span>
+                Página {found.page + 1} de {found.totalPages} · {found.totalElements} movimientos
+              </span>
+              <Button
+                variant="ghost"
+                icon
+                aria-label="Anterior"
+                title="Anterior"
+                disabled={found.page === 0 || loading}
+                onClick={() => setPage(found.page - 1)}
+              >
+                <Icon name="chevronLeft" size={16} />
+              </Button>
+              <Button
+                variant="ghost"
+                icon
+                aria-label="Siguiente"
+                title="Siguiente"
+                disabled={found.page + 1 >= found.totalPages || loading}
+                onClick={() => setPage(found.page + 1)}
+              >
+                <Icon name="chevronRight" size={16} />
+              </Button>
+            </nav>
+          ) : null}
+        </DataTableContainer>
       ) : null}
     </section>
   )
