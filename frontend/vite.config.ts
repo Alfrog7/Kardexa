@@ -19,7 +19,8 @@ export default defineConfig({
     port: 5173,
     // En desarrollo, /api/* se redirige al backend: sin CORS y con la misma URL que en producción.
     proxy: {
-      '/api': 'http://localhost:8080',
+      // En Docker (modo desarrollo) la API está en otro contenedor.
+      '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:8080',
     },
   },
   test: {

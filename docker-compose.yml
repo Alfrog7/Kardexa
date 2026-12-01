@@ -1,9 +1,14 @@
-# Entorno local de Kardexa: solo la base de datos (ADR 0001).
-# El backend y el frontend se ejecutan en la máquina con ./mvnw y npm.
+# Kardexa — entorno local en Docker: base de datos, API y panel web.
 #
-#   docker compose up -d      # levanta PostgreSQL en localhost:5432
-#   docker compose down       # lo detiene (los datos se conservan en el volumen)
-#   docker compose down -v    # lo detiene y BORRA los datos
+#   docker compose up --build --watch                    # desarrollo (ver docker-compose.override.yml)
+#   docker compose -f docker-compose.yml up -d --build   # versión compilada: panel en :5173, API en :8080
+#   docker compose up -d postgres     # solo la base, para ejecutar ./mvnw y npm en la máquina
+#   docker compose logs -f backend    # logs de un servicio (también desde Docker Desktop)
+#   docker compose down               # lo detiene (los datos se conservan en el volumen)
+#   docker compose down -v            # lo detiene y BORRA los datos
+#
+# La versión compilada no refleja cambios: tras tocar el código hay que reconstruirla.
+# Variables opcionales en .env (ver .env.example).
 
 name: kardexa
 
@@ -26,6 +31,50 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  backend:
+    image: kardexa/backend:0.2.0
+    build: ./backend
+    container_name: kardexa-backend
+    restart: unless-stopped
+    # Pasa JWT_SECRET, SPRING_MAIL_*, etc. solo si están definidas en .env.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-kardexa}
+      DB_USER: ${DB_USER:-kardexa}
+      DB_PASSWORD: ${DB_PASSWORD:-kardexa}
+      PORT: "8080"
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:${FRONTEND_PORT:-5173}}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+
+  frontend:
+    image: kardexa/frontend:0.2.0
+    build: ./frontend
+    container_name: kardexa-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
 
 volumes:
   postgres-data:
