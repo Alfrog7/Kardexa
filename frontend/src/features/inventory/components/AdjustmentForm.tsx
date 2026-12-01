@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '@shared/api/http'
+import { formatQuantity } from '@shared/lib/format'
 import type { AdjustmentReason, Direction, StockAdjustmentRequest } from '../api/inventory'
 
 /** Misma regla que `Decimal3` en la API; además, un ajuste no puede ser cero. */
@@ -15,10 +16,13 @@ const REASONS: { value: AdjustmentReason; label: string }[] = [
 interface AdjustmentFormProps {
   productId: string
   onSubmit: (request: StockAdjustmentRequest) => Promise<void>
+  /** Con él, el formulario muestra el stock actual y cómo quedará. */
+  currentStock?: string
+  onCancel?: () => void
 }
 
 /** Ajuste de stock (HU-09). Si la API lo rechaza, conserva lo escrito y explica el motivo. */
-export function AdjustmentForm({ productId, onSubmit }: AdjustmentFormProps) {
+export function AdjustmentForm({ productId, onSubmit, currentStock, onCancel }: AdjustmentFormProps) {
   const [direction, setDirection] = useState<Direction>('OUT')
   const [quantity, setQuantity] = useState('')
   const [reason, setReason] = useState<AdjustmentReason>('SHRINKAGE')
@@ -46,6 +50,14 @@ export function AdjustmentForm({ productId, onSubmit }: AdjustmentFormProps) {
     }
   }
 
+  const typed = QUANTITY_PATTERN.test(quantity.trim()) ? Number(quantity) : 0
+  const resulting = Number(currentStock) + (direction === 'IN' ? typed : -typed)
+  const submit = (
+    <button className="button" type="submit" disabled={saving}>
+      Registrar ajuste
+    </button>
+  )
+
   function showError(error: unknown) {
     if (!(error instanceof ApiError)) {
       setFormError('No pudimos registrar el ajuste. Inténtalo otra vez.')
@@ -63,6 +75,12 @@ export function AdjustmentForm({ productId, onSubmit }: AdjustmentFormProps) {
 
   return (
     <form className="form" noValidate onSubmit={handleSubmit}>
+      {currentStock !== undefined ? (
+        <p className="stock-preview" role="status">
+          Hay <strong>{formatQuantity(currentStock)}</strong>. Quedará{' '}
+          <strong>{formatQuantity(String(Math.round(resulting * 1000) / 1000))}</strong>.
+        </p>
+      ) : null}
       <div className="field">
         <label htmlFor="adjustment-direction">Tipo</label>
         <select
@@ -120,9 +138,16 @@ export function AdjustmentForm({ productId, onSubmit }: AdjustmentFormProps) {
           {formError}
         </p>
       ) : null}
-      <button className="button" type="submit" disabled={saving}>
-        Registrar ajuste
-      </button>
+      {onCancel ? (
+        <div className="dialog__actions">
+          <button className="button button--secondary" type="button" onClick={onCancel}>
+            Cancelar
+          </button>
+          {submit}
+        </div>
+      ) : (
+        submit
+      )}
     </form>
   )
 }

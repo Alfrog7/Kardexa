@@ -1,7 +1,8 @@
-import { routes } from '@app/navigation'
 import { formatMoney, formatQuantity } from '@shared/lib/format'
-import { ActionButton, ActionLink, Actions } from '@shared/ui/ActionButton'
+import { ActionButton, Actions } from '@shared/ui/ActionButton'
+import { DataTableContainer } from '@shared/ui/DataTableContainer'
 import { ProductThumb } from '@shared/ui/ProductThumb'
+import { StatusBadge } from '@shared/ui/StatusBadge'
 import type { ViewMode } from '@shared/ui/useViewMode'
 import type { Product } from '../api/products'
 import { unitLabel } from './productFormat'
@@ -12,6 +13,7 @@ export interface ProductHandlers {
   onView: (product: Product) => void
   onEdit: (product: Product) => void
   onDelete: (product: Product) => void
+  onAdjust?: (product: Product) => void
 }
 
 function rowClass(product: Product): string | undefined {
@@ -21,16 +23,9 @@ function rowClass(product: Product): string | undefined {
 
 /** Estado del producto con texto (no solo color). */
 export function ProductStatus({ product }: { product: Product }) {
-  if (!product.active) return <span className="status status--disabled">Inhabilitado</span>
-  if (product.critical) {
-    return (
-      <span className="badge">
-        <span aria-hidden="true">⚠ </span>
-        Stock crítico
-      </span>
-    )
-  }
-  return <span className="status">Stock normal</span>
+  if (!product.active) return <StatusBadge tone="neutral">Inhabilitado</StatusBadge>
+  if (product.critical) return <StatusBadge tone="warning">Stock crítico</StatusBadge>
+  return <StatusBadge tone="success">Stock normal</StatusBadge>
 }
 
 /** Ver, editar, ajustar stock y eliminar: las mismas acciones en las tres vistas. */
@@ -41,11 +36,11 @@ function ProductActions({ product, handlers }: { product: Product; handlers: Pro
       {handlers.canEdit ? (
         <>
           <ActionButton icon="pencil" label={`Editar ${product.name}`} onClick={() => handlers.onEdit(product)} />
-          {product.active ? (
-            <ActionLink
+          {product.active && handlers.onAdjust ? (
+            <ActionButton
               icon="sliders"
               label={`Ajustar stock de ${product.name}`}
-              to={`${routes.inventory}?producto=${product.id}&ajustar=1`}
+              onClick={() => handlers.onAdjust?.(product)}
             />
           ) : null}
           {handlers.canManage ? (
@@ -131,7 +126,7 @@ export function ProductView({ mode, products, handlers }: ProductViewProps) {
   }
 
   return (
-    <div className="card data-table-card">
+    <DataTableContainer>
       <table className="data-table">
         <thead>
           <tr>
@@ -145,13 +140,17 @@ export function ProductView({ mode, products, handlers }: ProductViewProps) {
               Stock
             </th>
             <th scope="col">Estado</th>
-            <th scope="col">Acciones</th>
+            <th scope="col" className="data-table__number">
+              Acciones
+            </th>
           </tr>
         </thead>
         <tbody>
           {products.map((product) => (
             <tr key={product.id} className={rowClass(product)}>
-              <td data-label="Código">{product.code}</td>
+              <td data-label="Código" className="products__code">
+                {product.code}
+              </td>
               <td data-label="Nombre">
                 <span className="products__name">
                   <ProductThumb product={product} size="sm" />
@@ -168,13 +167,13 @@ export function ProductView({ mode, products, handlers }: ProductViewProps) {
               <td data-label="Estado">
                 <ProductStatus product={product} />
               </td>
-              <td data-label="Acciones">
+              <td data-label="Acciones" className="data-table__number">
                 <ProductActions product={product} handlers={handlers} />
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </DataTableContainer>
   )
 }
