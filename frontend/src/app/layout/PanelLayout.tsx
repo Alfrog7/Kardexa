@@ -8,6 +8,7 @@ import { Dialog } from '@shared/ui/Dialog'
 import { Icon, KMark } from '@shared/ui/Icon'
 import { Logo } from '@shared/ui/Logo'
 import { Toast } from '@shared/ui/Toast'
+import { NotificationsBell } from './NotificationsBell'
 import { navigation, routes } from '../navigation'
 import { NavIcon } from './NavIcon'
 import './PanelLayout.css'
@@ -22,6 +23,12 @@ function initials(fullName = '') {
     .slice(0, 2)
     .map((word) => word[0]?.toUpperCase())
     .join('')
+}
+
+/** «Lunes, 16 de noviembre»: la fecha de hoy para la cabecera. */
+function todayLabel() {
+  const text = new Date().toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' })
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 function readCollapsed() {
@@ -191,9 +198,15 @@ export function PanelLayout() {
           </button>
         </div>
       </aside>
-      <main className="panel__content">
-        <Outlet />
-      </main>
+      <div className="panel__main">
+        <header className="panel__topbar">
+          <p className="panel__date">{todayLabel()}</p>
+          <NotificationsBell />
+        </header>
+        <main className="panel__content">
+          <Outlet />
+        </main>
+      </div>
       {changingPassword ? (
         <Dialog title="Cambiar contraseña" onClose={() => setChangingPassword(false)}>
           <ChangePasswordForm
