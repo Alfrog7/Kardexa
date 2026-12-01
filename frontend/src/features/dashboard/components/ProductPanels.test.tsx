@@ -53,8 +53,8 @@ describe('Stock crítico', () => {
     render(withRole('ADMIN', <CriticalStock products={critical} />))
 
     const items = within(screen.getByRole('list', { name: 'Stock crítico' })).getAllByRole('listitem')
-    expect(items[0]).toHaveTextContent('Agotado · mín. 5')
-    expect(items[1]).toHaveTextContent('Stock 2 · mín. 3')
+    expect(items[0]).toHaveTextContent('Agotadomín. 5')
+    expect(items[1]).toHaveTextContent('Stock 2mín. 3')
     expect(screen.getByRole('link', { name: 'Ajustar stock de Sal' })).toHaveAttribute('href', '/inventario?producto=c1&ajustar=1')
     expect(screen.getByRole('link', { name: 'Registrar compra de Sal' })).toHaveAttribute('href', '/compras?producto=c1')
   })

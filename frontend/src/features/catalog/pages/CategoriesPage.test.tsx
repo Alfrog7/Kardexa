@@ -18,10 +18,11 @@ function typeName(value: string) {
 }
 
 async function renderedNames() {
-  const list = await screen.findByRole('list', { name: 'Categorías' })
-  return within(list)
-    .getAllByRole('listitem')
-    .map((item) => item.querySelector('.category-list__name')?.textContent)
+  const table = await screen.findByRole('table', { name: 'Categorías' })
+  return within(table)
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => row.querySelector('.category-list__name')?.textContent)
 }
 
 /** Abre la modal de alta y envía el nombre. */
@@ -170,7 +171,7 @@ describe('CategoriesPage', () => {
     vi.mocked(listCategories).mockResolvedValue([bebidas, abarrotes])
     render(<CategoriesPage />)
 
-    const list = await screen.findByRole('list', { name: 'Categorías' })
+    const list = await screen.findByRole('table', { name: 'Categorías' })
     expect(list).toHaveTextContent('3 productos')
     expect(list).toHaveTextContent('1 producto')
     expect(screen.getByText('Activas').nextElementSibling).toHaveTextContent('1')

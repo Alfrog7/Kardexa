@@ -2,6 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { ApiError } from '@shared/api/http'
 import { formatMoney, formatQuantity } from '@shared/lib/format'
 import { QUANTITY_PATTERN, centsToAmount, exceeds, subtotalCents } from '@shared/lib/amounts'
+import { Button } from '@shared/ui/Button'
+import { DataTableContainer } from '@shared/ui/DataTableContainer'
+import { Icon } from '@shared/ui/Icon'
 import type { ProductOption, SaleRequest } from '../api/sales'
 import { ProductSearch } from './ProductSearch'
 
@@ -64,6 +67,13 @@ export function SaleForm({ onSubmit }: SaleFormProps) {
       delete rest[`items.${index}.quantity`]
       return rest
     })
+  }
+
+  /** Suma o resta una unidad (mínimo 1); una cantidad escrita a medias vuelve a 1. */
+  function step(index: number, delta: number) {
+    const current = Number(rows[index]?.quantity.trim())
+    const base = Number.isFinite(current) && current > 0 ? current : 1
+    updateQuantity(index, String(Math.max(1, Math.round((base + delta) * 1000) / 1000)))
   }
 
   function addProduct(product: ProductOption) {
@@ -134,12 +144,17 @@ export function SaleForm({ onSubmit }: SaleFormProps) {
         ) : null}
 
         {rows.length > 0 ? (
-          <table className="sale-form__items" aria-label="Productos de la venta">
+          <DataTableContainer>
+          <table className="data-table sale-form__items" aria-label="Productos de la venta">
             <thead>
               <tr>
                 <th scope="col">Producto</th>
-                <th scope="col">Cantidad</th>
-                <th scope="col">Subtotal</th>
+                <th scope="col" className="data-table__number">
+                  Cantidad
+                </th>
+                <th scope="col" className="data-table__number">
+                  Subtotal
+                </th>
                 <th scope="col">
                   <span className="visually-hidden">Quitar</span>
                 </th>
@@ -156,44 +171,63 @@ export function SaleForm({ onSubmit }: SaleFormProps) {
                         {formatMoney(row.product.salePrice)} c/u · stock {formatQuantity(row.product.stock)}
                       </span>
                     </td>
-                    <td data-label="Cantidad">
-                      <input
-                        id={`sale-items-${index}-quantity`}
-                        className="sale-form__quantity"
-                        aria-label={`Cantidad de ${row.product.name}`}
-                        inputMode="decimal"
-                        value={row.quantity}
-                        maxLength={13}
-                        onChange={(event) => updateQuantity(index, event.target.value)}
-                        {...describe(`items.${index}.quantity`)}
-                      />
+                    <td data-label="Cantidad" className="data-table__number">
+                      <div className="stepper">
+                        <Button
+                          variant="secondary"
+                          icon
+                          aria-label={`Disminuir cantidad de ${row.product.name}`}
+                          onClick={() => step(index, -1)}
+                        >
+                          <Icon name="minus" size={14} />
+                        </Button>
+                        <input
+                          id={`sale-items-${index}-quantity`}
+                          className="sale-form__quantity"
+                          aria-label={`Cantidad de ${row.product.name}`}
+                          inputMode="decimal"
+                          value={row.quantity}
+                          maxLength={13}
+                          onChange={(event) => updateQuantity(index, event.target.value)}
+                          {...describe(`items.${index}.quantity`)}
+                        />
+                        <Button
+                          variant="secondary"
+                          icon
+                          aria-label={`Aumentar cantidad de ${row.product.name}`}
+                          onClick={() => step(index, 1)}
+                        >
+                          <Icon name="plus" size={14} />
+                        </Button>
+                      </div>
                       {errorOf(`items.${index}.quantity`)}
                     </td>
-                    <td data-label="Subtotal" className="sale-form__amount">
+                    <td data-label="Subtotal" className="data-table__number sale-form__amount">
                       {subtotal == null ? '—' : formatMoney(centsToAmount(subtotal))}
                     </td>
                     <td className="sale-form__remove">
-                      <button
-                        className="link-button"
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        icon
                         aria-label={`Quitar ${row.product.name}`}
                         title="Quitar"
                         onClick={() => removeRow(index)}
                       >
-                        ✕
-                      </button>
+                        <Icon name="close" size={16} />
+                      </Button>
                     </td>
                   </tr>
                 )
               })}
             </tbody>
           </table>
+          </DataTableContainer>
         ) : (
           <p className="sale-form__empty muted">Busca un producto por su nombre o código para empezar la venta.</p>
         )}
       </div>
 
-      <aside className="sale-form__summary card" aria-label="Resumen de la venta">
+      <aside className="sale-form__summary" aria-label="Resumen de la venta">
         <p className="sale-form__count muted">{rows.length === 0 ? 'Sin productos' : units}</p>
         <p className="sale-form__total">
           <span>Total</span>
@@ -206,9 +240,9 @@ export function SaleForm({ onSubmit }: SaleFormProps) {
             {formError}
           </p>
         ) : null}
-        <button className="button sale-form__submit" type="submit" disabled={saving}>
+        <Button className="sale-form__submit" type="submit" disabled={saving}>
           Registrar venta
-        </button>
+        </Button>
       </aside>
     </form>
   )

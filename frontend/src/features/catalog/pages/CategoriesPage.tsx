@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '@shared/api/http'
 import { useCanEdit } from '@shared/auth/session'
+import { Button } from '@shared/ui/Button'
+import { DataTableContainer } from '@shared/ui/DataTableContainer'
 import { Dialog } from '@shared/ui/Dialog'
+import { FilterToolbar, SearchField } from '@shared/ui/FilterToolbar'
+import { KpiStrip } from '@shared/ui/KpiStrip'
+import { PageHeader } from '@shared/ui/PageHeader'
 import { Toast } from '@shared/ui/Toast'
 import { createCategory, listCategories, updateCategory, type Category } from '../api/categories'
 import { ActionButton } from '@shared/ui/ActionButton'
@@ -34,6 +39,7 @@ export function CategoriesPage() {
   const [togglingId, setTogglingId] = useState<string>()
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [notice, setNotice] = useState<string>()
+  const [query, setQuery] = useState('')
   const dismissNotice = useCallback(() => setNotice(undefined), [])
 
   useEffect(() => {
@@ -83,20 +89,23 @@ export function CategoriesPage() {
     }
   }
 
+  const needle = query.trim().toLowerCase()
+  const visible = (categories ?? []).filter((category) => !needle || category.name.toLowerCase().includes(needle))
+
   return (
     <section className="page">
-      <header className="page__header page__header--spread">
-        <div>
-          <h1>Categorías</h1>
-          <p className="page__subtitle">Agrupan tus productos para buscarlos y filtrarlos rápido.</p>
-        </div>
-        {canManage ? (
-          <button className="button" type="button" onClick={() => setForm({ kind: 'create' })}>
-            <Icon name="plus" size={18} />
-            Nueva categoría
-          </button>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Categorías"
+        subtitle="Agrupan tus productos para buscarlos y filtrarlos rápido."
+        primary={
+          canManage ? (
+            <Button onClick={() => setForm({ kind: 'create' })}>
+              <Icon name="plus" size={16} />
+              Nueva categoría
+            </Button>
+          ) : null
+        }
+      />
 
       {form.kind !== 'closed' ? (
         <Dialog
@@ -118,9 +127,9 @@ export function CategoriesPage() {
       {loadError ? (
         <div className="alert" role="alert">
           <p>{loadError}</p>
-          <button className="button button--secondary" type="button" onClick={retryLoad}>
+          <Button variant="secondary" onClick={retryLoad}>
             Reintentar
-          </button>
+          </Button>
         </div>
       ) : categories === undefined ? (
         <p className="muted" role="status">
@@ -130,51 +139,78 @@ export function CategoriesPage() {
         <div className="category-empty card">
           <p>Aún no tienes categorías. Agrupan tus productos, por ejemplo «Bebidas» o «Abarrotes».</p>
           {canManage ? (
-            <button className="button" type="button" onClick={() => setForm({ kind: 'create' })}>
-              Crear la primera categoría
-            </button>
+            <Button onClick={() => setForm({ kind: 'create' })}>Crear la primera categoría</Button>
           ) : null}
         </div>
       ) : (
         <>
-          <dl className="category-summary">
-            <div className="card">
-              <dt>Categorías</dt>
-              <dd>{categories.length}</dd>
-            </div>
-            <div className="card">
-              <dt>Activas</dt>
-              <dd>{categories.filter((category) => category.active).length}</dd>
-            </div>
-            <div className="card">
-              <dt>Productos</dt>
-              <dd>{categories.reduce((sum, category) => sum + (category.productCount ?? 0), 0)}</dd>
-            </div>
-          </dl>
-          <ul className="category-list card" aria-label="Categorías">
-            {categories.map((category) => (
-              <li key={category.id} className="category-list__item">
-                <span className="category-list__name">{category.name}</span>
-                <span className={category.productCount ? 'category-list__count' : 'category-list__count muted'}>
-                  {productsLabel(category.productCount ?? 0)}
-                </span>
-                <label className="switch">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    aria-label={`${category.name} activa`}
-                    checked={category.active}
-                    disabled={!canManage || togglingId === category.id}
-                    onChange={() => void handleToggle(category)}
-                  />
-                  <span aria-hidden="true">{category.active ? 'Activa' : 'Desactivada'}</span>
-                </label>
-                {canManage ? (
-                  <ActionButton icon="pencil" label={`Editar ${category.name}`} onClick={() => setForm({ kind: 'edit', category })} />
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <KpiStrip
+            items={[
+              { label: 'Categorías', value: categories.length },
+              { label: 'Activas', value: categories.filter((category) => category.active).length },
+              { label: 'Productos', value: categories.reduce((sum, category) => sum + (category.productCount ?? 0), 0) },
+            ]}
+          />
+          <FilterToolbar
+            label="Filtros de categorías"
+            aside={`Mostrando ${visible.length} ${visible.length === 1 ? 'categoría' : 'categorías'}`}
+          >
+            <SearchField
+              label="Buscar categoría"
+              placeholder="Buscar categoría…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </FilterToolbar>
+          {visible.length === 0 ? <p className="muted">Ninguna categoría coincide con la búsqueda.</p> : null}
+          <DataTableContainer>
+            <table className="data-table" aria-label="Categorías">
+              <thead>
+                <tr>
+                  <th scope="col">Categoría</th>
+                  <th scope="col" className="data-table__number">
+                    Productos asociados
+                  </th>
+                  <th scope="col">Estado</th>
+                  {canManage ? (
+                    <th scope="col" className="data-table__number">
+                      Acciones
+                    </th>
+                  ) : null}
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((category) => (
+                  <tr key={category.id}>
+                    <td data-label="Categoría" className="category-list__name">
+                      {category.name}
+                    </td>
+                    <td data-label="Productos asociados" className="data-table__number">
+                      {productsLabel(category.productCount ?? 0)}
+                    </td>
+                    <td data-label="Estado">
+                      <label className="switch">
+                        <input
+                          type="checkbox"
+                          role="switch"
+                          aria-label={`${category.name} activa`}
+                          checked={category.active}
+                          disabled={!canManage || togglingId === category.id}
+                          onChange={() => void handleToggle(category)}
+                        />
+                        <span aria-hidden="true">{category.active ? 'Activa' : 'Desactivada'}</span>
+                      </label>
+                    </td>
+                    {canManage ? (
+                      <td data-label="Acciones" className="data-table__number">
+                        <ActionButton icon="pencil" label={`Editar ${category.name}`} onClick={() => setForm({ kind: 'edit', category })} />
+                      </td>
+                    ) : null}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </DataTableContainer>
         </>
       )}
     </section>

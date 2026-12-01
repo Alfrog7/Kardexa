@@ -8,7 +8,10 @@ import type { TopProduct } from '../api/dashboard'
 export function TopProducts({ products }: { products: TopProduct[] }) {
   return (
     <section className="home__panel" aria-labelledby="home-top-title">
-      <h3 id="home-top-title">Más vendidos</h3>
+      <div className="home__panel-head">
+        <h3 id="home-top-title">Más vendidos</h3>
+        <p className="muted">Los productos con más salida en el rango.</p>
+      </div>
       {products.length === 0 ? (
         <p className="home__empty muted">Sin ventas en este rango.</p>
       ) : (
@@ -46,7 +49,7 @@ export function TopProducts({ products }: { products: TopProduct[] }) {
                 <td data-label="Cantidad" className="data-table__number">
                   {formatQuantity(product.quantity)}
                 </td>
-                <td data-label="Monto" className="data-table__number">
+                <td data-label="Monto" className="data-table__number home__amount">
                   {formatMoney(product.amount)}
                 </td>
                 <td data-label="Acciones">
