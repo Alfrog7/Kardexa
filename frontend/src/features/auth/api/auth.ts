@@ -46,3 +46,13 @@ export function changeOwnPassword(currentPassword: string, newPassword: string):
     body: JSON.stringify({ currentPassword, newPassword }),
   })
 }
+
+/** `POST /auth/forgot-password`: la API responde igual exista o no el correo (no revela quién tiene cuenta). */
+export async function requestPasswordReset(email: string): Promise<void> {
+  await apiRequest<void>('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) })
+}
+
+/** `POST /auth/reset-password`: con el token del enlace del correo; sirve una vez y vence a los 30 minutos. */
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  await apiRequest<void>('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, newPassword }) })
+}

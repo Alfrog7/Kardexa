@@ -3,6 +3,8 @@ import { Link, Navigate, useLocation } from 'react-router'
 import { ApiError } from '@shared/api/http'
 import { useSession } from '@shared/auth/session'
 import { isSetupPending, login } from '../api/auth'
+import { routes } from '@app/navigation'
+import { Icon } from '@shared/ui/Icon'
 import { PasswordInput } from '@shared/ui/PasswordInput'
 import { AuthLayout } from '../components/AuthLayout'
 
@@ -51,28 +53,39 @@ export function LoginPage() {
       ) : null}
       <form className="auth__form" onSubmit={handleSubmit}>
         <div className="field">
-          <label htmlFor="email">Usuario</label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            placeholder="correo@ejemplo.com"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
+          <label htmlFor="email">Usuario o Correo</label>
+          <div className="auth__control">
+            <Icon name="mail" size={16} />
+            <input
+              id="email"
+              name="email"
+              type="email"
+              placeholder="correo@ejemplo.com"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </div>
         </div>
         <div className="field">
-          <label htmlFor="password">Contraseña</label>
-          <PasswordInput
-            id="password"
-            name="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
+          <div className="auth__label-row">
+            <label htmlFor="password">Contraseña</label>
+            <Link className="auth__link" to={routes.forgot}>
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </div>
+          <div className="auth__control">
+            <Icon name="key" size={16} />
+            <PasswordInput
+              id="password"
+              name="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </div>
         </div>
         {error ? (
           <p className="auth__error" role="alert">
@@ -80,7 +93,8 @@ export function LoginPage() {
           </p>
         ) : null}
         <button className="button" type="submit" disabled={sending}>
-          {sending ? 'Ingresando…' : 'Ingresar'}
+          {sending ? 'Ingresando…' : 'Ingresar a Kardexa'}
+          {sending ? null : <Icon name="arrowRight" size={16} />}
         </button>
       </form>
       {setupPending ? (
