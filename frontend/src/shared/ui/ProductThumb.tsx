@@ -8,9 +8,18 @@ interface ThumbProduct {
 }
 
 /** Foto del producto o, sin imagen, la inicial de su nombre. La usan Productos y el inicio (ADR 0005). */
-export function ProductThumb({ product, size = 'md' }: { product: ThumbProduct; size?: 'sm' | 'md' | 'lg' }) {
+export function ProductThumb({
+  product,
+  size = 'md',
+  tone,
+}: {
+  product: ThumbProduct
+  size?: 'sm' | 'md' | 'lg'
+  /** Tiñe la inicial según el estado (por ejemplo, stock agotado o bajo). */
+  tone?: 'warning' | 'danger'
+}) {
   return (
-    <div className={`product-thumb product-thumb--${size}`}>
+    <div className={`product-thumb product-thumb--${size}${tone ? ` product-thumb--${tone}` : ''}`}>
       {product.imageUrl ? (
         <img src={apiResourceUrl(product.imageUrl)} alt="" loading="lazy" />
       ) : (
