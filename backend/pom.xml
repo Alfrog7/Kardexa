@@ -56,6 +56,12 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!-- Correo (recuperar contraseña); sin spring.mail.host el enlace solo se escribe en el log -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- Persistencia -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
