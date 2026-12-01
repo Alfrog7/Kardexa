@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@shared/api/http'
 import { formatMoney } from '@shared/lib/format'
 import { listCategories } from '../api/categories'
-import { createProduct, deleteProduct, registerInitialStock, searchProducts, updateProduct, type Product, type ProductPage } from '../api/products'
+import { createProduct, deleteProduct, registerInitialStock, removeProductImage, searchProducts, updateProduct, uploadProductImage, type Product, type ProductPage } from '../api/products'
 import { ProductsPage } from './ProductsPage'
 
 vi.mock('../api/categories', () => ({ listCategories: vi.fn() }))
@@ -252,11 +252,27 @@ describe('ProductsPage', () => {
     expect(registerInitialStock).toHaveBeenCalledWith('new', '12')
   })
 
-  it('el administrador ve el enlace para ajustar el stock de cada producto', async () => {
-    render(<ProductsPage />, { wrapper: MemoryRouter })
+  it('ajusta el stock en una ventana, sin salir de la lista', async () => {
+    render(<ProductsPage stockAdjustment={(product) => <p>Ajuste de {product.id}</p>} />, { wrapper: MemoryRouter })
 
-    const link = await screen.findByRole('link', { name: 'Ajustar stock de Aceite 1 L' })
-    expect(link).toHaveAttribute('href', '/inventario?producto=p1&ajustar=1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajustar stock de Aceite 1 L' }))
+
+    expect(screen.getByRole('dialog', { name: 'Ajustar stock de Aceite 1 L' })).toHaveTextContent('Ajuste de p1')
+  })
+
+  it('sube la imagen elegida al crear el producto, que es opcional', async () => {
+    vi.mocked(createProduct).mockResolvedValue({ ...aceite, id: 'new', name: 'Arroz', code: 'ARR-1' })
+    vi.mocked(uploadProductImage).mockResolvedValue(aceite)
+    render(<ProductsPage />, { wrapper: MemoryRouter })
+    await screen.findByRole('option', { name: 'Abarrotes' })
+
+    const form = openCreateForm()
+    fillCreateForm(form)
+    const file = new File(['x'], 'arroz.png', { type: 'image/png' })
+    fireEvent.change(form.getByLabelText('Elegir imagen del producto'), { target: { files: [file] } })
+    fireEvent.click(form.getByRole('button', { name: 'Crear producto' }))
+
+    await waitFor(() => expect(uploadProductImage).toHaveBeenCalledWith('new', file))
   })
 
   it('valida como el servidor antes de enviar', async () => {
@@ -358,6 +374,29 @@ describe('ProductsPage', () => {
     expect(drawer.getByText('Stock actual')).toBeInTheDocument()
     expect(drawer.getByRole('link', { name: 'Ver historial de stock' })).toHaveAttribute('href', '/inventario?producto=p1')
     expect(drawer.getByRole('button', { name: 'Agregar imagen' })).toBeInTheDocument()
+  })
+
+  it('pregunta antes de quitar la imagen y Cancelar la conserva', async () => {
+    vi.mocked(searchProducts).mockResolvedValue({
+      content: [{ ...aceite, imageUrl: '/api/v1/products/p1/image?v=1' }],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+    })
+    vi.mocked(removeProductImage).mockResolvedValue(aceite)
+    render(<ProductsPage />, { wrapper: MemoryRouter })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver Aceite 1 L' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar imagen' }))
+    const confirm = () => within(screen.getByRole('dialog', { name: '¿Quitar la imagen?' }))
+    fireEvent.click(confirm().getByRole('button', { name: 'Cancelar' }))
+    expect(removeProductImage).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar imagen' }))
+    fireEvent.click(confirm().getByRole('button', { name: 'Sí, quitar' }))
+    expect(removeProductImage).toHaveBeenCalledWith('p1')
+    expect(await screen.findByRole('button', { name: 'Agregar imagen' })).toBeInTheDocument()
   })
 
   it('si el producto tiene historial ofrece inhabilitarlo en lugar de eliminarlo', async () => {

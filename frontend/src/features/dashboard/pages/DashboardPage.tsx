@@ -1,13 +1,17 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { routes } from '@app/navigation'
+import { NavIcon } from '@app/layout/NavIcon'
+import { Icon } from '@shared/ui/Icon'
 import { useSession } from '@shared/auth/session'
 import { businessDate } from '@shared/lib/format'
+import { PageHeader } from '@shared/ui/PageHeader'
 import { BusinessSummary } from '../components/BusinessSummary'
 import './DashboardPage.css'
 
 /** Accesos del `EMPLEADO`: no ve indicadores del negocio. */
 const SHORTCUTS = [
+  { to: routes.shift, label: 'Mi turno', hint: 'Marca tu ingreso, cuenta lo que te quedó y cierra tu caja.' },
   { to: routes.sales, label: 'Registrar venta', hint: 'Agrega los productos, cobra y entrega el comprobante.' },
   { to: routes.products, label: 'Productos', hint: 'Busca productos y mira su precio y stock.' },
   { to: routes.inventory, label: 'Inventario', hint: 'Registra entradas y salidas y mira el stock de cada producto.' },
@@ -29,14 +33,10 @@ export function DashboardPage() {
 
   return (
     <section className="page home">
-      <header className="home__header">
-        <h1>Inicio</h1>
-        <p className="home__date">{today}</p>
-      </header>
-      <p className="home__greeting">
-        {greeting(now.getHours())}
-        {firstName ? `, ${firstName}` : ''}.
-      </p>
+      <PageHeader
+        title="Inicio"
+        subtitle={`${greeting(now.getHours())}${firstName ? `, ${firstName}` : ''}. ${today.charAt(0).toUpperCase()}${today.slice(1)}.`}
+      />
       {admin ? (
         <BusinessSummary today={businessDate(now)} />
       ) : (
@@ -45,11 +45,14 @@ export function DashboardPage() {
             {SHORTCUTS.map((item) => (
               <li key={item.to}>
                 <Link to={item.to} className="home__shortcut">
+                  <span className="home__shortcut-icon">
+                    <NavIcon to={item.to} />
+                  </span>
                   <span className="home__shortcut-name">{item.label}</span>
                   <span className="home__shortcut-hint">{item.hint}</span>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                  </svg>
+                  <span className="home__shortcut-go">
+                    <Icon name="arrowRight" size={18} />
+                  </span>
                 </Link>
               </li>
             ))}

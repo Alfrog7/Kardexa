@@ -35,15 +35,19 @@ describe('ingreso y sesión (HU-02)', () => {
             expiresIn: 3600,
             user: { id: '1', fullName: 'Ana Pérez', email: 'ana@correo.com', role: 'ADMIN', active: true },
           })
-        : Response.json({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
+        : url.endsWith('/sites')
+          ? Response.json([{ id: 's1', name: 'Galeno', address: null, active: true }])
+          : Response.json({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
     )
     vi.stubGlobal('fetch', fetchMock)
     renderApp('/productos')
 
-    fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'ana@correo.com' } })
+    fireEvent.change(screen.getByLabelText('Usuario o Correo'), { target: { value: 'ana@correo.com' } })
     fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'secreta123' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ingresar a Kardexa' }))
 
+    // El administrador elige su sede antes de entrar al panel y vuelve a donde iba.
+    fireEvent.click(await screen.findByRole('button', { name: /Galeno/ }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Productos' })).toBeInTheDocument()
     expect(screen.getByText('Ana Pérez')).toBeInTheDocument()
     await waitFor(() => {
@@ -66,9 +70,9 @@ describe('ingreso y sesión (HU-02)', () => {
     )
     renderApp('/ingresar')
 
-    fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'ana@correo.com' } })
+    fireEvent.change(screen.getByLabelText('Usuario o Correo'), { target: { value: 'ana@correo.com' } })
     fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'equivocada1' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ingresar a Kardexa' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Correo o contraseña incorrectos.')
   })
@@ -98,7 +102,22 @@ describe('ingreso y sesión (HU-02)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Ingresa a tu negocio' })).toBeInTheDocument()
   })
 
-  it('un EMPLEADO no ve las acciones de administración', async () => {
+  it('el acceso inicial se ofrece solo mientras el sistema no tiene usuarios', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ pending: true })))
+    renderApp('/ingresar')
+    expect(await screen.findByRole('link', { name: 'Configura el acceso inicial' })).toBeInTheDocument()
+  })
+
+  it('con cuentas existentes no se ofrece crear un administrador', async () => {
+    const fetchMock = vi.fn(async () => Response.json({ pending: false }))
+    vi.stubGlobal('fetch', fetchMock)
+    renderApp('/ingresar')
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(screen.queryByRole('link', { name: 'Configura el acceso inicial' })).not.toBeInTheDocument()
+  })
+
+  it('un EMPLEADO puede crear productos, igual que el administrador', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => Response.json({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 })),
@@ -106,6 +125,6 @@ describe('ingreso y sesión (HU-02)', () => {
     renderApp('/productos', employee)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Productos' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Nuevo producto' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nuevo producto' })).toBeInTheDocument()
   })
 })

@@ -1,0 +1,130 @@
+.filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.filter-toolbar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.filter-toolbar__aside {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--font-size-ui);
+  color: var(--text-muted);
+}
+
+/* Base común: h-9, rounded-md, 13 px, fondo de superficie y borde de control. */
+.filter-search input,
+.filter-select select,
+.filter-date {
+  height: var(--control-height);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: var(--font-size-ui);
+  color: var(--text-primary);
+  background: var(--bg-surface-subtle);
+}
+
+.filter-search input:focus-visible,
+.filter-select select:focus-visible,
+.filter-date input:focus-visible {
+  outline: none;
+}
+
+.filter-search:focus-within input,
+.filter-select:focus-within select,
+.filter-date:focus-within {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-primary) 25%, transparent);
+}
+
+/* Buscador: w-72 con la lupa dentro, a la izquierda. */
+.filter-search {
+  position: relative;
+  display: block;
+  width: 18rem;
+  max-width: 100%;
+}
+
+.filter-search svg {
+  position: absolute;
+  top: 50%;
+  left: 0.625rem;
+  color: var(--text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.filter-search input {
+  width: 100%;
+  padding: 0 0.75rem 0 2.25rem;
+}
+
+.filter-search input::placeholder {
+  color: var(--text-muted);
+}
+
+/* Select: appearance-none y ChevronDown propio, separado del borde. */
+.filter-select {
+  position: relative;
+  display: inline-block;
+}
+
+.filter-select select {
+  min-width: 9rem;
+  padding: 0 2.25rem 0 0.75rem;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.filter-select svg {
+  position: absolute;
+  top: 50%;
+  right: 0.625rem;
+  color: var(--text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* Fecha: etiqueta y campo dentro de una misma cápsula de 36 px. */
+.filter-date {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 0.625rem 0 0.75rem;
+}
+
+.filter-date span {
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.filter-date input {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-size: var(--font-size-ui);
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  background: transparent;
+}

@@ -6,14 +6,16 @@ import { formatMoney, formatQuantity } from '@shared/lib/format'
 import { Icon } from '@shared/ui/Icon'
 import { removeProductImage, uploadProductImage, type Product } from '../api/products'
 import { unitLabel } from './productFormat'
+import { IMAGE_TYPES, imageProblem } from './productImage'
 import { ProductThumb } from '@shared/ui/ProductThumb'
 import { ProductStatus } from './ProductViews'
+import { RemoveImageButton } from './RemoveImageButton'
 
-const MAX_IMAGE_BYTES = 2 * 1024 * 1024
-const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
 interface ProductDetailProps {
   product: Product
+  /** Puede cambiar la imagen y editar; el costo de referencia solo lo ve quien administra. */
+  canEdit: boolean
   canManage: boolean
   onEdit: () => void
   /** La imagen cambió: la página actualiza su lista con el producto devuelto. */
@@ -21,7 +23,7 @@ interface ProductDetailProps {
 }
 
 /** Ficha del producto: imagen, datos, estado y accesos a editar y al historial. */
-export function ProductDetail({ product, canManage, onEdit, onChanged }: ProductDetailProps) {
+export function ProductDetail({ product, canEdit, canManage, onEdit, onChanged }: ProductDetailProps) {
   const input = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -42,12 +44,9 @@ export function ProductDetail({ product, canManage, onEdit, onChanged }: Product
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    if (!IMAGE_TYPES.includes(file.type)) {
-      setError('La imagen debe ser PNG, JPG o WebP.')
-      return
-    }
-    if (file.size > MAX_IMAGE_BYTES) {
-      setError('La imagen debe pesar como máximo 2 MB.')
+    const problem = imageProblem(file)
+    if (problem) {
+      setError(problem)
       return
     }
     void run(() => uploadProductImage(product.id, file))
@@ -57,7 +56,7 @@ export function ProductDetail({ product, canManage, onEdit, onChanged }: Product
     <div className="product-detail">
       <div className="product-detail__media">
         <ProductThumb product={product} size="lg" />
-        {canManage ? (
+        {canEdit ? (
           <div className="product-detail__image-actions">
             <input
               ref={input}
@@ -72,26 +71,27 @@ export function ProductDetail({ product, canManage, onEdit, onChanged }: Product
               {product.imageUrl ? 'Cambiar imagen' : 'Agregar imagen'}
             </button>
             {product.imageUrl ? (
-              <button
-                className="link-button"
-                type="button"
+              <RemoveImageButton
+                warning={`${product.name} se quedará sin imagen. Podrás subir otra cuando quieras.`}
                 disabled={busy}
-                onClick={() => void run(() => removeProductImage(product.id))}
-              >
-                Quitar imagen
-              </button>
+                onConfirm={() => void run(() => removeProductImage(product.id))}
+              />
             ) : null}
             <p className="muted">PNG, JPG o WebP de hasta 2 MB.</p>
           </div>
         ) : null}
         {error ? (
-          <p className="alert" role="alert">
+          <p className="alert product-detail__error" role="alert">
             {error}
           </p>
         ) : null}
       </div>
 
       <dl className="product-detail__data">
+        <div>
+          <dt>Nombre</dt>
+          <dd>{product.name}</dd>
+        </div>
         <div>
           <dt>Código</dt>
           <dd>{product.code}</dd>
@@ -128,12 +128,12 @@ export function ProductDetail({ product, canManage, onEdit, onChanged }: Product
         </div>
       </dl>
 
-      <div className="product-detail__actions">
+      <div className="dialog__actions product-detail__actions">
         <Link className="button button--secondary" to={`${routes.inventory}?producto=${product.id}`}>
           <Icon name="history" size={18} />
           Ver historial de stock
         </Link>
-        {canManage ? (
+        {canEdit ? (
           <button className="button" type="button" onClick={onEdit}>
             <Icon name="pencil" size={18} />
             Editar

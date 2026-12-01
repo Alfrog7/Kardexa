@@ -15,6 +15,7 @@ import com.kardexa.inventory.application.port.in.AdjustStockUseCase;
 import com.kardexa.inventory.application.port.in.AdjustStockUseCase.AdjustStockCommand;
 import com.kardexa.inventory.domain.model.AdjustmentReason;
 import com.kardexa.inventory.domain.model.Direction;
+import com.kardexa.shared.domain.MainSite;
 import com.kardexa.shared.domain.Quantity;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -62,7 +63,7 @@ class StockAdjustmentApiIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        jdbc.execute("TRUNCATE sale_item, sale, purchase_item, purchase, stock_movement, stock_adjustment, product_stock, product_image, product, category");
+        jdbc.execute("TRUNCATE shift_item, shift, sale_item, sale, purchase_item, purchase, stock_movement, stock_adjustment, product_stock, product_image, product, category");
         TestSecurity.insertAdmin(jdbc);
         categoryId = idOf(send(post("/api/v1/categories"), "{\"name\": \"Abarrotes\"}"));
         productId = idOf(send(post(PRODUCTS), productJson()));
@@ -200,7 +201,7 @@ class StockAdjustmentApiIntegrationTest {
         adjust("IN", "5", "CORRECTION").andExpect(status().isCreated());
         jdbc.execute("ALTER TABLE stock_movement ADD CONSTRAINT test_rechaza_todo CHECK (quantity < 0) NOT VALID");
         try {
-            AdjustStockCommand command = new AdjustStockCommand(UUID.fromString(productId), Direction.OUT,
+            AdjustStockCommand command = new AdjustStockCommand(UUID.fromString(productId), MainSite.ID, Direction.OUT,
                     Quantity.of("2"), AdjustmentReason.SHRINKAGE, null);
 
             assertThatThrownBy(() -> adjustStock.adjust(command)).isInstanceOf(DataAccessException.class);

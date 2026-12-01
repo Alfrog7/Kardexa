@@ -44,11 +44,27 @@ Este repositorio también documenta **el proceso**: requisitos, diagramas, decis
 
 ## Cómo levantarlo en local
 
-Requisitos: **JDK 21**, **Node.js 22.12+** y **Docker Desktop** encendido (solo para PostgreSQL).
+Requisitos: **JDK 21**, **Node.js 22.12+** y **Docker Desktop** encendido.
+
+**Desarrollo en Docker** (base, API y panel con un solo comando; no necesita JDK ni Node):
+
+```bash
+docker compose up --build --watch          # panel en http://localhost:5173, API en http://localhost:8080
+```
+
+La terminal se queda abierta vigilando los cambios (`Ctrl+C` detiene todo). El frontend se recarga en segundos; al cambiar el backend se reconstruye su imagen y tarda un poco más. Los logs de cada servicio se ven en Docker Desktop (proyecto `kardexa`).
+
+**Versión compilada** (como en producción, con nginx; no refleja cambios):
+
+```bash
+docker compose -f docker-compose.yml up -d --build
+```
+
+**Sin Docker para el código**, solo la base:
 
 ```bash
 cp .env.example .env                       # 0. Configuración local (solo la primera vez)
-docker compose up -d                       # 1. PostgreSQL en localhost:5432 (o el DB_PORT del .env)
+docker compose up -d postgres              # 1. PostgreSQL en localhost:5432 (o el DB_PORT del .env)
 cd backend && ./mvnw spring-boot:run       # 2. API en http://localhost:8080
 cd frontend && npm install && npm run dev  # 3. Panel en http://localhost:5173
 ```
@@ -88,9 +104,9 @@ python scripts/datos-demo.py --repartir
 
 | Síntoma | Causa | Solución |
 |---|---|---|
-| `docker compose up` falla con `bind: ... 5432` | Ya hay un PostgreSQL instalado en el equipo usando ese puerto | En `.env` poner `DB_PORT=5433`, `docker compose down` y `docker compose up -d`. La API toma el puerto del mismo `.env`. |
+| `docker compose up` falla con `bind: ... 5432` | Ya hay un PostgreSQL instalado en el equipo usando ese puerto | En `.env` poner `DB_PORT=5433`, `docker compose down` y `docker compose up -d postgres`. La API toma el puerto del mismo `.env`. |
 | `./mvnw verify` falla con `Could not find a valid Docker environment` | Docker Desktop está apagado | Encender Docker Desktop: los tests levantan su propio PostgreSQL con Testcontainers. |
-| La API no arranca: `Connection refused` | El contenedor de PostgreSQL no está en marcha | `docker compose up -d` y revisar con `docker compose ps`. |
+| La API no arranca: `Connection refused` | El contenedor de PostgreSQL no está en marcha | `docker compose up -d postgres` y revisar con `docker compose ps`. |
 
 Más detalle en [backend/README.md](backend/README.md) y [frontend/README.md](frontend/README.md).
 
@@ -106,8 +122,9 @@ Más detalle en [backend/README.md](backend/README.md) y [frontend/README.md](fr
 | 5 · Proveedores y compras | Una compra suma stock | ✅ Completada |
 | 6 · Ventas | Una venta descuenta stock | ✅ Completada |
 | 7 · Panel y reportes | Dashboard con indicadores | ✅ Completada |
-| 8 · Landing | Página pública del producto | ⚪ Pendiente |
-| 9 · Despliegue | Publicación gratuita | ⚪ Pendiente |
+| 8 · Sedes y turnos | Varias sedes, turnos y cierre por conteo | ⚪ Pendiente |
+| 9 · Landing | Página pública del producto | ⚪ Pendiente |
+| 10 · Despliegue | Publicación gratuita | ⚪ Pendiente |
 
 El avance se sigue en los [milestones](https://github.com/Alfrog7/Kardexa/milestones) y en los [issues](https://github.com/Alfrog7/Kardexa/issues).
 
@@ -119,9 +136,9 @@ Kardexa/
 ├── docs/              # problemática, requisitos, arquitectura, ADRs y bitácora
 ├── backend/           # API Spring Boot · hexagonal por módulo (ADR 0002)
 ├── frontend/          # panel React · por funcionalidades (ADR 0005)
-├── landing/           # página pública (fase 8)
+├── landing/           # página pública (fase 9)
 ├── .github/workflows/ # CI
-├── docker-compose.yml # PostgreSQL local
+├── docker-compose.yml # PostgreSQL, API y panel en local
 ├── CHANGELOG.md
 └── CONTRIBUTING.md
 ```

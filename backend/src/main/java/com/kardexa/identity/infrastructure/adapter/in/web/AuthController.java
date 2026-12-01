@@ -6,6 +6,7 @@ import com.kardexa.identity.application.port.in.GetCurrentUserUseCase;
 import com.kardexa.identity.application.port.in.LoginUseCase;
 import com.kardexa.identity.application.port.in.LoginUseCase.LoginCommand;
 import com.kardexa.identity.application.port.in.LoginUseCase.LoginResult;
+import com.kardexa.identity.application.port.in.RecoverPasswordUseCase;
 import com.kardexa.identity.application.port.in.RegisterFirstAdminUseCase;
 import com.kardexa.identity.application.port.in.RegisterFirstAdminUseCase.RegisterFirstAdminCommand;
 import com.kardexa.identity.domain.model.User;
@@ -34,12 +35,15 @@ class AuthController {
     private final LoginUseCase loginUseCase;
     private final GetCurrentUserUseCase getCurrentUser;
     private final ChangePasswordUseCase changePassword;
+    private final RecoverPasswordUseCase recoverPassword;
 
     AuthController(
             RegisterFirstAdminUseCase registerFirstAdmin,
             LoginUseCase loginUseCase,
             GetCurrentUserUseCase getCurrentUser,
-            ChangePasswordUseCase changePassword) {
+            ChangePasswordUseCase changePassword,
+            RecoverPasswordUseCase recoverPassword) {
+        this.recoverPassword = recoverPassword;
         this.registerFirstAdmin = registerFirstAdmin;
         this.loginUseCase = loginUseCase;
         this.getCurrentUser = getCurrentUser;
@@ -55,6 +59,14 @@ class AuthController {
     UserResponse me(@AuthenticationPrincipal Jwt jwt) {
         return UserResponse.from(getCurrentUser.getCurrent(UUID.fromString(jwt.getSubject())));
     }
+
+    /** Público: dice si todavía falta crear al primer administrador; no revela nada más. */
+    @GetMapping("/setup-status")
+    SetupStatusResponse setupStatus() {
+        return new SetupStatusResponse(registerFirstAdmin.isSetupPending());
+    }
+
+    record SetupStatusResponse(boolean pending) {}
 
     @PostMapping("/setup")
     @ResponseStatus(HttpStatus.CREATED)
@@ -89,6 +101,32 @@ class AuthController {
             @Size(min = 8, max = 72, message = "Debe tener entre {min} y {max} caracteres.")
             String newPassword) {}
 
+    /** Público. Responde siempre igual, exista o no el correo. */
+    @PostMapping("/forgot-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        recoverPassword.requestReset(request.email());
+    }
+
+    record ForgotPasswordRequest(
+            @NotBlank(message = "El correo es obligatorio.")
+            @Email(message = "El correo no es válido.")
+            @Size(max = User.EMAIL_MAX_LENGTH, message = "Es demasiado largo.")
+            String email) {}
+
+    /** Público: el enlace del correo es la prueba de que quien lo usa es la persona. */
+    @PostMapping("/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        recoverPassword.resetPassword(request.token(), request.newPassword());
+    }
+
+    record ResetPasswordRequest(
+            @NotBlank(message = "El enlace no es válido.") String token,
+            @NotBlank(message = "La contraseña nueva es obligatoria.")
+            @Size(min = 8, max = 72, message = "Debe tener entre {min} y {max} caracteres.")
+            String newPassword) {}
+
     record LoginRequest(
             @NotBlank(message = "El correo es obligatorio.") String email,
             @NotBlank(message = "La contraseña es obligatoria.") String password) {}
@@ -101,10 +139,11 @@ class AuthController {
         }
     }
 
-    record UserResponse(UUID id, String fullName, String email, String role, boolean active) {
+    record UserResponse(UUID id, String fullName, String email, String role, boolean active, UUID siteId) {
 
         static UserResponse from(User user) {
-            return new UserResponse(user.id(), user.fullName(), user.email(), user.role().name(), user.isActive());
+            return new UserResponse(
+                    user.id(), user.fullName(), user.email(), user.role().name(), user.isActive(), user.siteId());
         }
     }
 }

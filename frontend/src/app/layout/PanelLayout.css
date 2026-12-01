@@ -26,6 +26,7 @@
   padding: var(--space-4) var(--space-3);
   color: var(--color-on-brand);
   background: var(--color-brand-deep);
+  border-right: 1px solid var(--color-brand-line);
 }
 
 .panel__sidebar :focus-visible {
@@ -140,8 +141,8 @@
 .panel__link.active {
   position: relative;
   color: var(--color-on-brand);
-  background: var(--color-brand-deep-raised);
-  font-weight: 700;
+  background: rgb(255 255 255 / 0.07);
+  font-weight: 600;
 }
 
 .panel__link.active::before {
@@ -321,7 +322,35 @@
   color: var(--color-text-muted);
 }
 
+.panel__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.panel__topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 3.5rem;
+  padding: 0 clamp(var(--space-6), 3vw, 3rem);
+  border-bottom: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.panel__date {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
 .panel__content {
+  flex: 1;
   min-width: 0;
   padding: var(--space-8) clamp(var(--space-6), 3vw, 3rem);
 }
@@ -388,4 +417,43 @@
   .panel__content {
     padding: var(--space-4);
   }
+
+  .panel__topbar {
+    position: static;
+    padding: 0 var(--space-4);
+  }
+}
+
+/* Sede con la que trabaja el administrador; lleva a la pantalla donde se cambia. */
+.panel__site {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3rem;
+  margin-bottom: var(--space-3);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-brand-line);
+  border-radius: var(--radius-md);
+  color: var(--color-on-brand);
+  text-decoration: none;
+}
+
+.panel__site:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.panel__site-hint {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-on-brand-muted);
+}
+
+.panel__site-name {
+  display: block;
+  font-weight: 600;
+}
+
+.panel--collapsed .panel__site {
+  justify-content: center;
+  padding: 0;
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ApiError } from '@shared/api/http'
+import { Button } from './Button'
 import './ExportButton.css'
 
 interface ExportButtonProps {
@@ -27,9 +28,9 @@ export function ExportButton({ onExport, disabled }: ExportButtonProps) {
 
   return (
     <div className="export-button">
-      <button className="button button--secondary" type="button" onClick={handleClick} disabled={disabled || busy}>
+      <Button variant="secondary" onClick={handleClick} disabled={disabled || busy}>
         {busy ? 'Exportando…' : 'Exportar CSV'}
-      </button>
+      </Button>
       {error ? (
         <p className="field__error" role="alert">
           {error}

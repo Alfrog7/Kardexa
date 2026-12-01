@@ -29,6 +29,13 @@ afterEach(() => {
 })
 
 describe('registro inicial (HU-01)', () => {
+  it('con cuentas existentes vuelve al ingreso', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ pending: false })))
+    renderSetup()
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ingresa a tu negocio' })).toBeInTheDocument()
+  })
+
   it('crea al administrador, abre su sesión y entra al panel', async () => {
     const admin = { id: '1', fullName: 'Ana Pérez', email: 'ana@correo.com', role: 'ADMIN', active: true }
     vi.stubGlobal(
@@ -38,6 +45,7 @@ describe('registro inicial (HU-01)', () => {
         if (url.endsWith('/auth/login')) {
           return Response.json({ accessToken: 'abc.def.ghi', tokenType: 'Bearer', expiresIn: 3600, user: admin })
         }
+        if (url.endsWith('/sites')) return Response.json([{ id: 's1', name: 'Sede principal', address: null, active: true }])
         return Response.json({})
       }),
     )
@@ -45,6 +53,7 @@ describe('registro inicial (HU-01)', () => {
 
     fill('secreta123')
 
+    fireEvent.click(await screen.findByRole('button', { name: /Sede principal/ }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument()
     expect(screen.getByText('Ana Pérez')).toBeInTheDocument()
   })

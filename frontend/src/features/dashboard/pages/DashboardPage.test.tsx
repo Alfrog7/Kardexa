@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@shared/api/http'
 import { SessionContext, type Role } from '@shared/auth/session'
 import { formatMoney } from '@shared/lib/format'
-import { getDashboard, type Dashboard } from '../api/dashboard'
+import { getDashboard, listShifts, type Dashboard } from '../api/dashboard'
 import { DashboardPage } from './DashboardPage'
 
-vi.mock('../api/dashboard', () => ({ getDashboard: vi.fn() }))
+vi.mock('../api/dashboard', () => ({ getDashboard: vi.fn(), listShifts: vi.fn(), getShift: vi.fn() }))
 
 function dashboard(from: string, to: string, count = 3): Dashboard {
   return {
@@ -17,6 +17,8 @@ function dashboard(from: string, to: string, count = 3): Dashboard {
     salesByDay: [],
     topProducts: [],
     criticalStock: [],
+    payments: { cash: '0.00', yape: '0.00', plin: '0.00', transfer: '0.00', total: '0.00' },
+    sites: [],
   }
 }
 
@@ -41,37 +43,36 @@ describe('DashboardPage', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-15T02:00:00Z'))
     vi.mocked(getDashboard).mockImplementation(async (from, to) => dashboard(from, to))
+    vi.mocked(listShifts).mockResolvedValue([])
   })
 
   afterEach(() => {
     vi.useRealTimers()
   })
 
-  it('el ADMIN ve las cuatro tarjetas del rango de la URL con sus accesos', async () => {
+  it('el ADMIN ve las cuatro tarjetas del rango de la URL', async () => {
     renderAt('/?desde=2026-11-01&hasta=2026-11-03')
 
-    const cards = await screen.findByRole('list', { name: 'Indicadores' })
+    const cards = await screen.findByLabelText('Indicadores')
     expect(getDashboard).toHaveBeenCalledWith('2026-11-01', '2026-11-03')
     expect(text(cards.textContent ?? '')).toContain(`Total vendido${text(formatMoney('22.75'))}`)
     expect(cards).toHaveTextContent('Ventas3')
     expect(text(cards.textContent ?? '')).toContain(`Ticket promedio${text(formatMoney('7.58'))}`)
     expect(cards).toHaveTextContent('Stock crítico (hoy)2')
-    expect(screen.getByRole('link', { name: 'Ver productos' })).toHaveAttribute('href', '/productos?critico=1')
-    expect(screen.getByRole('link', { name: 'Ver historial' })).toHaveAttribute('href', '/ventas')
     expect(screen.getByText(/Del 1 de noviembre de 2026 al 3 de noviembre de 2026/)).toBeInTheDocument()
   })
 
-  it('sin rango en la URL pide los últimos 30 días hasta hoy en Lima', async () => {
+  it('sin rango en la URL pide solo el día de hoy en Lima', async () => {
     renderAt('/')
 
-    await screen.findByRole('list', { name: 'Indicadores' })
-    expect(getDashboard).toHaveBeenCalledWith('2026-10-16', '2026-11-14')
-    expect(screen.getByRole('button', { name: 'Últimos 30 días' })).toHaveAttribute('aria-pressed', 'true')
+    await screen.findByLabelText('Indicadores')
+    expect(getDashboard).toHaveBeenCalledWith('2026-11-14', '2026-11-14')
+    expect(screen.getByRole('button', { name: 'Hoy' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('cambiar el rango vuelve a pedir los datos y lo guarda en la URL', async () => {
     const router = renderAt('/')
-    await screen.findByRole('list', { name: 'Indicadores' })
+    await screen.findByLabelText('Indicadores')
 
     fireEvent.click(screen.getByRole('button', { name: 'Este mes' }))
     await waitFor(() => expect(getDashboard).toHaveBeenLastCalledWith('2026-11-01', '2026-11-14'))
@@ -94,7 +95,7 @@ describe('DashboardPage', () => {
     renderAt('/?desde=2026-11-01&hasta=2026-11-01')
 
     expect(await screen.findByText(/No hubo ventas en este rango/)).toBeInTheDocument()
-    expect(screen.getByRole('list', { name: 'Indicadores' })).toHaveTextContent('Ventas0')
+    expect(screen.getByLabelText('Indicadores')).toHaveTextContent('Ventas0')
   })
 
   it('si falla muestra el error y «Reintentar» vuelve a pedir', async () => {
@@ -105,7 +106,7 @@ describe('DashboardPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('El rango puede tener como máximo 366 días.')
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
-    expect(await screen.findByRole('list', { name: 'Indicadores' })).toBeInTheDocument()
+    expect(await screen.findByLabelText('Indicadores')).toBeInTheDocument()
     expect(getDashboard).toHaveBeenCalledTimes(2)
   })
 
@@ -116,7 +117,7 @@ describe('DashboardPage', () => {
     expect(shortcuts).toHaveTextContent('Registrar venta')
     expect(shortcuts).toHaveTextContent('Productos')
     expect(shortcuts).toHaveTextContent('Inventario')
-    expect(screen.queryByRole('list', { name: 'Indicadores' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Indicadores')).not.toBeInTheDocument()
     expect(getDashboard).not.toHaveBeenCalled()
   })
 })

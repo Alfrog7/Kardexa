@@ -36,6 +36,12 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 17.5h3" />
     </>
   ),
+  [routes.shift]: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
   [routes.purchases]: (
     <>
       <path d="M5 8.5h14l-1 11.5H6z" />
@@ -48,6 +54,12 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M13.5 10h4l3 3v3.5h-7" />
       <circle cx="6.5" cy="17.5" r="1.75" />
       <circle cx="17" cy="17.5" r="1.75" />
+    </>
+  ),
+  [routes.sites]: (
+    <>
+      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
+      <circle cx="12" cy="10" r="2.25" />
     </>
   ),
   [routes.users]: (

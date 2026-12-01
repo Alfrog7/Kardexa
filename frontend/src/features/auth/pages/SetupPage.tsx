@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
 import { ApiError } from '@shared/api/http'
 import { useSession } from '@shared/auth/session'
-import { login, registerFirstAdmin } from '../api/auth'
+import { isSetupPending, login, registerFirstAdmin } from '../api/auth'
+import { PasswordInput } from '@shared/ui/PasswordInput'
 import { AuthLayout } from '../components/AuthLayout'
 
 type FieldName = 'fullName' | 'email' | 'password'
@@ -17,9 +18,22 @@ export function SetupPage() {
   const [formError, setFormError] = useState<string>()
   const [closed, setClosed] = useState(false)
   const [sending, setSending] = useState(false)
+  const [alreadyConfigured, setAlreadyConfigured] = useState(false)
+
+  // Con cuentas existentes esta pantalla no tiene sentido: se vuelve al ingreso.
+  useEffect(() => {
+    let current = true
+    void isSetupPending().then((pending) => current && setAlreadyConfigured(pending === false))
+    return () => {
+      current = false
+    }
+  }, [])
 
   if (user) {
     return <Navigate to="/" replace />
+  }
+  if (alreadyConfigured && !sending) {
+    return <Navigate to="/ingresar" replace />
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -73,8 +87,8 @@ export function SetupPage() {
 
   return (
     <AuthLayout
-      title="Crea al primer administrador"
-      description="Solo se puede hacer una vez, cuando el sistema aún no tiene usuarios."
+      title="Configura el acceso inicial"
+      description="Crea la cuenta del administrador. Solo se puede hacer una vez, cuando el sistema aún no tiene usuarios."
     >
       <form className="auth__form" onSubmit={handleSubmit}>
         <TextField
@@ -133,17 +147,30 @@ function TextField({ id, label, value, onChange, error, type = 'text', autoCompl
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        name={id}
-        type={type}
-        autoComplete={autoComplete}
-        required
-        value={value}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        onChange={(event) => onChange(event.target.value)}
-      />
+      {type === 'password' ? (
+        <PasswordInput
+          id={id}
+          name={id}
+          autoComplete={autoComplete}
+          required
+          value={value}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      ) : (
+        <input
+          id={id}
+          name={id}
+          type={type}
+          autoComplete={autoComplete}
+          required
+          value={value}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
       {error ? (
         <p id={`${id}-error`} className="field__error">
           {error}

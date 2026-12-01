@@ -17,12 +17,14 @@ public interface RecordStockMovementsUseCase {
 
     void record(RecordStockMovementsCommand command);
 
-    /** El tipo de documento decide la dirección: compras y anulaciones de venta suman, el resto resta. */
+    /** El tipo de documento decide la dirección: compras, entradas y anulaciones de venta suman; ventas y cierres de turno restan. */
     enum DocumentMovement {
         PURCHASE,
         PURCHASE_VOID,
         SALE,
-        SALE_VOID
+        SALE_VOID,
+        RECEIPT,
+        SHIFT_CLOSE
     }
 
     /** Una línea por producto; un producto no puede repetirse en el mismo documento. */
@@ -35,11 +37,13 @@ public interface RecordStockMovementsUseCase {
     }
 
     /** {@code documentId} es el id de la compra o la venta; {@code userId}, quién la registra. */
-    record RecordStockMovementsCommand(DocumentMovement movement, UUID documentId, UUID userId, List<Line> lines) {
+    record RecordStockMovementsCommand(
+            DocumentMovement movement, UUID documentId, UUID siteId, UUID userId, List<Line> lines) {
 
         public RecordStockMovementsCommand {
             Objects.requireNonNull(movement, "movement");
             Objects.requireNonNull(documentId, "documentId");
+            Objects.requireNonNull(siteId, "siteId");
             lines = List.copyOf(lines);
             if (lines.isEmpty()) {
                 throw new IllegalArgumentException("El documento no tiene líneas.");

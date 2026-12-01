@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { ChangePasswordForm } from '@features/auth'
+import { getMySite } from '@features/sites'
 import { useSession } from '@shared/auth/session'
+import { useActiveSite } from '@shared/site/activeSite'
 import { Dialog } from '@shared/ui/Dialog'
 import { Icon, KMark } from '@shared/ui/Icon'
 import { Logo } from '@shared/ui/Logo'
 import { Toast } from '@shared/ui/Toast'
-import { navigation } from '../navigation'
+import { NotificationsBell } from './NotificationsBell'
+import { navigation, routes } from '../navigation'
 import { NavIcon } from './NavIcon'
 import './PanelLayout.css'
 
@@ -22,6 +25,12 @@ function initials(fullName = '') {
     .join('')
 }
 
+/** «Lunes, 16 de noviembre»: la fecha de hoy para la cabecera. */
+function todayLabel() {
+  const text = new Date().toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' })
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 function readCollapsed() {
   try {
     return localStorage.getItem(COLLAPSED_KEY) === '1'
@@ -33,13 +42,25 @@ function readCollapsed() {
 /** Estructura del panel: barra lateral (contraíble) con los módulos y el contenido de la ruta activa. */
 export function PanelLayout() {
   const { user, end } = useSession()
+  const activeSite = useActiveSite()
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [menuOpen, setMenuOpen] = useState(false)
   const [changingPassword, setChangingPassword] = useState(false)
   const [notice, setNotice] = useState<string>()
+  const [mySite, setMySite] = useState<string>()
   const accountRef = useRef<HTMLDivElement>(null)
   const dismissNotice = useCallback(() => setNotice(undefined), [])
-  const visibleNavigation = navigation.filter((item) => !('adminOnly' in item) || user?.role === 'ADMIN')
+  const visibleNavigation = navigation.filter(
+    (item) =>
+      (!('adminOnly' in item) || user?.role === 'ADMIN') && (!('employeeOnly' in item) || user?.role !== 'ADMIN'),
+  )
+
+  useEffect(() => {
+    if (user?.role !== 'EMPLOYEE') return
+    getMySite()
+      .then((site) => setMySite(site.name))
+      .catch(() => setMySite(undefined))
+  }, [user?.role])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -105,6 +126,24 @@ export function PanelLayout() {
             </button>
           )}
         </div>
+        {user?.role === 'ADMIN' && activeSite ? (
+          <NavLink className="panel__site" to={routes.pickSite} title="Cambiar de sede">
+            <Icon name="store" />
+            <span className="panel__label">
+              <span className="panel__site-hint">Sede</span>
+              <span className="panel__site-name">{activeSite.name}</span>
+            </span>
+          </NavLink>
+        ) : null}
+        {user?.role === 'EMPLOYEE' && mySite ? (
+          <div className="panel__site" title={`Sede: ${mySite}`}>
+            <Icon name="store" />
+            <span className="panel__label">
+              <span className="panel__site-hint">Sede</span>
+              <span className="panel__site-name">{mySite}</span>
+            </span>
+          </div>
+        ) : null}
         <nav aria-label="Módulos">
           <ul className="panel__nav">
             {visibleNavigation.map((item) => (
@@ -159,9 +198,15 @@ export function PanelLayout() {
           </button>
         </div>
       </aside>
-      <main className="panel__content">
-        <Outlet />
-      </main>
+      <div className="panel__main">
+        <header className="panel__topbar">
+          <p className="panel__date">{todayLabel()}</p>
+          <NotificationsBell />
+        </header>
+        <main className="panel__content">
+          <Outlet />
+        </main>
+      </div>
       {changingPassword ? (
         <Dialog title="Cambiar contraseña" onClose={() => setChangingPassword(false)}>
           <ChangePasswordForm

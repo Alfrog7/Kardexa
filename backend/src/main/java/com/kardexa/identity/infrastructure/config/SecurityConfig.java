@@ -72,7 +72,9 @@ class SecurityConfig {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> {
-                    auth.requestMatchers(HttpMethod.POST, API + "/auth/setup", API + "/auth/login").permitAll();
+                    auth.requestMatchers(HttpMethod.POST, API + "/auth/setup", API + "/auth/login",
+                            API + "/auth/forgot-password", API + "/auth/reset-password").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, API + "/auth/setup-status").permitAll();
                     auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
                     auth.requestMatchers("/actuator/health", "/actuator/health/**").permitAll();
                     // Exportar a CSV muestra costos y movimientos de todo el negocio: solo ADMIN (ADR 0012).
@@ -84,17 +86,23 @@ class SecurityConfig {
                     auth.requestMatchers(API + "/users", API + "/users/**").hasRole("ADMIN");
                     // Las compras muestran costos: consultarlas también es solo de ADMIN (RN-05, ADR 0009).
                     auth.requestMatchers(API + "/purchases", API + "/purchases/**").hasRole("ADMIN");
+                    // Las sedes las administra el ADMIN; cada quien lee la suya (HU-20, ADR 0013).
+                    auth.requestMatchers(HttpMethod.GET, API + "/sites/mine").authenticated();
+                    auth.requestMatchers(API + "/sites", API + "/sites/**").hasRole("ADMIN");
+                    // El turno abierto lo ve cualquiera; revisar los turnos de las sedes es del ADMIN (HU-24).
+                    auth.requestMatchers(HttpMethod.GET, API + "/shifts/current").authenticated();
+                    auth.requestMatchers(HttpMethod.GET, API + "/shifts", API + "/shifts/*").hasRole("ADMIN");
                     // Los indicadores muestran montos de todo el negocio: solo ADMIN (ADR 0012).
                     auth.requestMatchers(API + "/dashboard", API + "/dashboard/**").hasRole("ADMIN");
                     // RN-05: registrar y consultar ventas es de todos; anularlas, solo del ADMIN (ADR 0010).
                     auth.requestMatchers(HttpMethod.POST, API + "/sales/*/void").hasRole("ADMIN");
-                    // RN-05: crear, editar y ajustar el stock es solo de ADMIN; consultar, de cualquiera con sesión.
+                    // RN-05 (ajustada con la HU-20): la trabajadora crea y edita productos y categorías y ajusta el
+                    // stock, como el ADMIN; el stock queda con su nombre en el kárdex. Eliminar productos y categorías
+                    // y toda escritura de proveedores siguen siendo del ADMIN.
+                    auth.requestMatchers(HttpMethod.DELETE,
+                            API + "/categories/**", API + "/products/**").hasRole("ADMIN");
                     for (HttpMethod method : List.of(HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE)) {
-                        auth.requestMatchers(method,
-                                API + "/categories", API + "/categories/**",
-                                API + "/products", API + "/products/**",
-                                API + "/stock-adjustments", API + "/stock-adjustments/**",
-                                API + "/suppliers", API + "/suppliers/**").hasRole("ADMIN");
+                        auth.requestMatchers(method, API + "/suppliers", API + "/suppliers/**").hasRole("ADMIN");
                     }
                     auth.anyRequest().authenticated();
                 })
