@@ -71,10 +71,11 @@ describe('InventoryPage', () => {
     vi.mocked(listMovements).mockResolvedValue({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 })
   })
 
-  it('pide elegir un producto y no consulta el kárdex antes', () => {
+  it('sin producto elegido no consulta el kárdex y muestra el historial general', async () => {
     render(<InventoryPage />, { wrapper: MemoryRouter })
 
-    expect(screen.getByText('Elige un producto para ver su kárdex.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Producto')).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Historial general' })).toBeInTheDocument()
     expect(getKardex).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: 'Registrar ajuste' })).not.toBeInTheDocument()
   })
@@ -261,7 +262,7 @@ describe('InventoryPage', () => {
       </SessionContext.Provider>,
     )
 
-    await screen.findByText('Elige un producto para ver su kárdex.')
+    await screen.findByRole('region', { name: 'Historial general' })
     expect(screen.queryByRole('button', { name: 'Exportar CSV' })).not.toBeInTheDocument()
   })
 })

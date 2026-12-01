@@ -74,6 +74,17 @@ export function listSales(from: string, to: string, sellerId: string, page: numb
   return apiRequest<SalePage>(`/sales?${params}`)
 }
 
+/** Sede para el filtro del historial (solo `ADMIN`, de `GET /sites`). */
+export interface SiteOption {
+  id: string
+  name: string
+  active: boolean
+}
+
+export function listSiteOptions(): Promise<SiteOption[]> {
+  return apiRequest<SiteOption[]>('/sites')
+}
+
 export async function listSellers(): Promise<Seller[]> {
   const page = await apiRequest<{ content: Seller[] }>('/users?size=100')
   return page.content

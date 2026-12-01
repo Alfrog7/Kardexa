@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '@shared/api/http'
 import { formatMoney, formatQuantity } from '@shared/lib/format'
+import { SearchField } from '@shared/ui/FilterToolbar'
 import { findProducts, type ProductOption } from '../api/sales'
 
 const SEARCH_DELAY_MS = 300
@@ -46,18 +47,14 @@ export function ProductSearch({ excludedIds, onSelect }: ProductSearchProps) {
 
   return (
     <div className="sale-form__search">
-      <div className="field">
-        <label htmlFor="sale-product-search">Agregar producto</label>
-        <input
-          data-autofocus
-          id="sale-product-search"
-          type="search"
-          placeholder="Escribe el nombre o el código"
-          value={text}
-          maxLength={100}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </div>
+      <SearchField
+        data-autofocus
+        label="Agregar producto"
+        placeholder="Buscar producto por nombre o código…"
+        value={text}
+        maxLength={100}
+        onChange={(event) => setText(event.target.value)}
+      />
       {shown?.error ? (
         <p className="alert" role="alert">
           {shown.error}
@@ -65,7 +62,7 @@ export function ProductSearch({ excludedIds, onSelect }: ProductSearchProps) {
       ) : null}
       {options?.length === 0 ? <p className="muted">Ningún producto nuevo coincide con tu búsqueda.</p> : null}
       {options?.length ? (
-        <ul className="sale-form__results card" aria-label="Productos encontrados">
+        <ul className="sale-form__results" aria-label="Productos encontrados">
           {options.map((option) => {
             const empty = Number(option.stock) <= 0
             return (

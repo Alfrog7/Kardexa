@@ -22,19 +22,20 @@ describe('ReceiptForm', () => {
   })
 
   it('lista los productos con su stock y el botón empieza deshabilitado', async () => {
-    render(<ReceiptForm onRegistered={vi.fn()} />)
+    render(<ReceiptForm onRegistered={vi.fn()} onCancel={vi.fn()} />)
 
     expect(await screen.findByText('Pan francés')).toBeInTheDocument()
-    expect(screen.getByText('Stock: 2.5')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Confirmar entrada' })).toBeDisabled()
+    expect(screen.getByText(/Stock: 2\.5/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Revisar entrada' })).toBeDisabled()
   })
 
   it('registra solo los productos con cantidad y acepta la coma decimal', async () => {
     const onRegistered = vi.fn()
-    render(<ReceiptForm onRegistered={onRegistered} />)
-    fireEvent.change(await screen.findByLabelText(/Pan francés/), { target: { value: '40' } })
-    fireEvent.change(screen.getByLabelText(/Bocadillo/), { target: { value: '12,5' } })
+    render(<ReceiptForm onRegistered={onRegistered} onCancel={vi.fn()} />)
+    fireEvent.change(await screen.findByRole('textbox', { name: /Pan francés/ }), { target: { value: '40' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /Bocadillo/ }), { target: { value: '12,5' } })
 
+    fireEvent.click(screen.getByRole('button', { name: 'Revisar entrada' }))
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar entrada' }))
 
     await waitFor(() =>
@@ -49,18 +50,18 @@ describe('ReceiptForm', () => {
   })
 
   it('no envía una cantidad inválida y lo avisa', async () => {
-    render(<ReceiptForm onRegistered={vi.fn()} />)
-    fireEvent.change(await screen.findByLabelText(/Pan francés/), { target: { value: '0' } })
+    render(<ReceiptForm onRegistered={vi.fn()} onCancel={vi.fn()} />)
+    fireEvent.change(await screen.findByRole('textbox', { name: /Pan francés/ }), { target: { value: '0' } })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar entrada' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Revisar entrada' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('mayor que 0')
     expect(registerReceipt).not.toHaveBeenCalled()
   })
 
   it('filtra la lista al buscar', async () => {
-    render(<ReceiptForm onRegistered={vi.fn()} />)
-    fireEvent.change(await screen.findByLabelText('Buscar producto'), { target: { value: 'boc' } })
+    render(<ReceiptForm onRegistered={vi.fn()} onCancel={vi.fn()} />)
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Buscar producto' }), { target: { value: 'boc' } })
 
     expect(screen.queryByText('Pan francés')).not.toBeInTheDocument()
     expect(screen.getByText('Bocadillo')).toBeInTheDocument()
@@ -71,13 +72,41 @@ describe('ReceiptForm', () => {
       new ApiError({ title: 'Sin sede', status: 422, detail: 'Elige una sede concreta.' }),
     )
     const onRegistered = vi.fn()
-    render(<ReceiptForm onRegistered={onRegistered} />)
-    fireEvent.change(await screen.findByLabelText(/Pan francés/), { target: { value: '3' } })
+    render(<ReceiptForm onRegistered={onRegistered} onCancel={vi.fn()} />)
+    fireEvent.change(await screen.findByRole('textbox', { name: /Pan francés/ }), { target: { value: '3' } })
 
+    fireEvent.click(screen.getByRole('button', { name: 'Revisar entrada' }))
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar entrada' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Elige una sede concreta.')
-    expect(screen.getByLabelText(/Pan francés/)).toHaveValue('3')
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(screen.getByRole('textbox', { name: /Pan francés/ })).toHaveValue('3')
     expect(onRegistered).not.toHaveBeenCalled()
+  })
+
+  it('los botones − y + ajustan la cantidad y muestran cómo quedará el stock', async () => {
+    render(<ReceiptForm onRegistered={vi.fn()} onCancel={vi.fn()} />)
+    const pan = await screen.findByRole('textbox', { name: /Pan francés/ })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sumar 1 a Pan francés' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sumar 1 a Pan francés' }))
+    expect(pan).toHaveValue('2')
+    expect(screen.getByText(/→ 12/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restar 1 a Pan francés' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Restar 1 a Pan francés' }))
+    expect(pan).toHaveValue('')
+    expect(screen.getByRole('button', { name: 'Revisar entrada' })).toBeDisabled()
+  })
+
+  it('antes de confirmar muestra el resumen con el stock de antes y de después', async () => {
+    render(<ReceiptForm onRegistered={vi.fn()} onCancel={vi.fn()} />)
+    fireEvent.change(await screen.findByRole('textbox', { name: /Pan francés/ }), { target: { value: '40' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Revisar entrada' }))
+
+    expect(screen.getByRole('list', { name: 'Entrada por registrar' })).toHaveTextContent('10 → 50')
+    expect(screen.getByText('+40')).toBeInTheDocument()
+    expect(registerReceipt).not.toHaveBeenCalled()
   })
 })

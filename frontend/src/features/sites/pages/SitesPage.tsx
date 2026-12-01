@@ -3,8 +3,12 @@ import { useNavigate } from 'react-router'
 import { ApiError } from '@shared/api/http'
 import { setActiveSite } from '@shared/site/activeSite'
 import { ActionButton, Actions } from '@shared/ui/ActionButton'
+import { Button } from '@shared/ui/Button'
+import { DataTableContainer } from '@shared/ui/DataTableContainer'
 import { Dialog } from '@shared/ui/Dialog'
+import { FilterToolbar, SearchField } from '@shared/ui/FilterToolbar'
 import { Icon } from '@shared/ui/Icon'
+import { PageHeader } from '@shared/ui/PageHeader'
 import { Toast } from '@shared/ui/Toast'
 import { createSite, deleteSite, listSites, setSiteActive, updateSite, type Site, type SiteData } from '../api/sites'
 import { SiteForm } from '../components/SiteForm'
@@ -35,6 +39,7 @@ export function SitesPage() {
   const [removal, setRemoval] = useState<Removal>()
   const navigate = useNavigate()
   const [notice, setNotice] = useState<string>()
+  const [query, setQuery] = useState('')
   const dismissNotice = useCallback(() => setNotice(undefined), [])
 
   useEffect(() => {
@@ -115,14 +120,21 @@ export function SitesPage() {
     }
   }
 
+  const needle = query.trim().toLowerCase()
+  const visible = (sites ?? []).filter((site) => !needle || `${site.name} ${site.address ?? ''}`.toLowerCase().includes(needle))
+
   return (
     <section className="page">
-      <header className="page__header page__header--spread">
-        <h1>Sedes</h1>
-        <button className="button button--icon" type="button" aria-label="Nueva sede" title="Nueva sede" onClick={() => setForm({ kind: 'create' })}>
-          <Icon name="plus" />
-        </button>
-      </header>
+      <PageHeader
+        title="Sedes"
+        subtitle="Cada sede tiene su propio stock, sus ventas y sus trabajadores."
+        primary={
+          <Button onClick={() => setForm({ kind: 'create' })}>
+            <Icon name="plus" size={16} />
+            Nueva sede
+          </Button>
+        }
+      />
 
       {form.kind !== 'closed' ? (
         <Dialog title={form.kind === 'edit' ? `Editar ${form.site.name}` : 'Nueva sede'} onClose={() => setForm({ kind: 'closed' })}>
@@ -142,13 +154,11 @@ export function SitesPage() {
               <dd>{viewing.active ? 'Habilitada' : 'Inhabilitada'}</dd>
             </dl>
             <div className="dialog__actions">
-              <button className="button button--secondary" type="button" onClick={() => setViewing(undefined)}>
+              <Button variant="secondary" onClick={() => setViewing(undefined)}>
                 Cerrar
-              </button>
+              </Button>
               {viewing.active ? (
-                <button className="button" type="button" onClick={() => workHere(viewing)}>
-                  Trabajar en esta sede
-                </button>
+                <Button onClick={() => workHere(viewing)}>Trabajar en esta sede</Button>
               ) : null}
             </div>
           </div>
@@ -167,13 +177,13 @@ export function SitesPage() {
                   <p>Al inhabilitarla deja de usarse, pero su historial se conserva y puedes habilitarla cuando quieras.</p>
                 ) : null}
                 <div className="dialog__actions">
-                  <button className="button button--secondary" type="button" onClick={() => setRemoval(undefined)}>
+                  <Button variant="secondary" onClick={() => setRemoval(undefined)}>
                     Cancelar
-                  </button>
+                  </Button>
                   {removal.site.active ? (
-                    <button className="button" type="button" disabled={removal.busy} onClick={() => void deactivateInstead()}>
+                    <Button disabled={removal.busy} onClick={() => void deactivateInstead()}>
                       Inhabilitar sede
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
               </>
@@ -184,12 +194,12 @@ export function SitesPage() {
                 </p>
                 <p className="muted">Solo se puede eliminar una sede que nunca tuvo stock, ventas, compras ni trabajadores.</p>
                 <div className="dialog__actions">
-                  <button className="button button--secondary" type="button" onClick={() => setRemoval(undefined)}>
+                  <Button variant="secondary" onClick={() => setRemoval(undefined)}>
                     Cancelar
-                  </button>
-                  <button className="button button--danger" type="button" disabled={removal.busy} onClick={() => void confirmRemoval()}>
+                  </Button>
+                  <Button className="button--danger" disabled={removal.busy} onClick={() => void confirmRemoval()}>
                     Eliminar sede
-                  </button>
+                  </Button>
                 </div>
               </>
             )}
@@ -208,9 +218,9 @@ export function SitesPage() {
       {loadError ? (
         <div className="alert" role="alert">
           <p>{loadError}</p>
-          <button className="button button--secondary" type="button" onClick={() => setAttempt((value) => value + 1)}>
+          <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>
             Reintentar
-          </button>
+          </Button>
         </div>
       ) : sites === undefined ? (
         <p className="muted" role="status">
@@ -219,48 +229,62 @@ export function SitesPage() {
       ) : sites.length === 0 ? (
         <p className="muted">Aún no tienes sedes. Registra la primera con «Nueva sede».</p>
       ) : (
-        <div className="card data-table-card">
-          <table className="data-table" aria-label="Sedes">
-            <thead>
-              <tr>
-                <th scope="col">Nombre</th>
-                <th scope="col">Dirección</th>
-                <th scope="col">Estado</th>
-                <th scope="col">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sites.map((site) => (
-                <tr key={site.id}>
-                  <td data-label="Nombre">{site.name}</td>
-                  <td data-label="Dirección" className="sites__address">
-                    {site.address ?? '—'}
-                  </td>
-                  <td data-label="Estado">
-                    <label className="switch">
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        aria-label={`${site.name} habilitada`}
-                        checked={site.active}
-                        disabled={togglingId === site.id}
-                        onChange={() => void handleToggle(site)}
-                      />
-                      <span aria-hidden="true">{site.active ? 'Habilitada' : 'Inhabilitada'}</span>
-                    </label>
-                  </td>
-                  <td data-label="Acciones">
-                    <Actions label={`Acciones de ${site.name}`}>
-                      <ActionButton icon="eye" label={`Ver ${site.name}`} onClick={() => setViewing(site)} />
-                      <ActionButton icon="pencil" label={`Editar ${site.name}`} onClick={() => setForm({ kind: 'edit', site })} />
-                      <ActionButton icon="trash" label={`Eliminar ${site.name}`} tone="danger" onClick={() => setRemoval({ site })} />
-                    </Actions>
-                  </td>
+        <>
+          <FilterToolbar
+            label="Filtros de sedes"
+            aside={`Mostrando ${visible.length} ${visible.length === 1 ? 'sede' : 'sedes'}`}
+          >
+            <SearchField
+              label="Buscar sede"
+              placeholder="Buscar por nombre o dirección…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </FilterToolbar>
+          {visible.length === 0 ? <p className="muted">Ninguna sede coincide con la búsqueda.</p> : null}
+          <DataTableContainer>
+            <table className="data-table" aria-label="Sedes">
+              <thead>
+                <tr>
+                  <th scope="col">Nombre</th>
+                  <th scope="col">Dirección</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Acciones</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {visible.map((site) => (
+                  <tr key={site.id}>
+                    <td data-label="Nombre">{site.name}</td>
+                    <td data-label="Dirección" className="sites__address">
+                      {site.address ?? '—'}
+                    </td>
+                    <td data-label="Estado">
+                      <label className="switch">
+                        <input
+                          type="checkbox"
+                          role="switch"
+                          aria-label={`${site.name} habilitada`}
+                          checked={site.active}
+                          disabled={togglingId === site.id}
+                          onChange={() => void handleToggle(site)}
+                        />
+                        <span aria-hidden="true">{site.active ? 'Habilitada' : 'Inhabilitada'}</span>
+                      </label>
+                    </td>
+                    <td data-label="Acciones">
+                      <Actions label={`Acciones de ${site.name}`}>
+                        <ActionButton icon="eye" label={`Ver ${site.name}`} onClick={() => setViewing(site)} />
+                        <ActionButton icon="pencil" label={`Editar ${site.name}`} onClick={() => setForm({ kind: 'edit', site })} />
+                        <ActionButton icon="trash" label={`Eliminar ${site.name}`} tone="danger" onClick={() => setRemoval({ site })} />
+                      </Actions>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </DataTableContainer>
+        </>
       )}
     </section>
   )

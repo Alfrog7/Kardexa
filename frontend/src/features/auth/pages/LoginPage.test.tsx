@@ -42,9 +42,9 @@ describe('ingreso y sesión (HU-02)', () => {
     vi.stubGlobal('fetch', fetchMock)
     renderApp('/productos')
 
-    fireEvent.change(screen.getByLabelText('Usuario'), { target: { value: 'ana@correo.com' } })
+    fireEvent.change(screen.getByLabelText('Usuario o Correo'), { target: { value: 'ana@correo.com' } })
     fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'secreta123' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ingresar a Kardexa' }))
 
     // El administrador elige su sede antes de entrar al panel y vuelve a donde iba.
     fireEvent.click(await screen.findByRole('button', { name: /Galeno/ }))
@@ -70,9 +70,9 @@ describe('ingreso y sesión (HU-02)', () => {
     )
     renderApp('/ingresar')
 
-    fireEvent.change(screen.getByLabelText('Usuario'), { target: { value: 'ana@correo.com' } })
+    fireEvent.change(screen.getByLabelText('Usuario o Correo'), { target: { value: 'ana@correo.com' } })
     fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'equivocada1' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ingresar a Kardexa' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Correo o contraseña incorrectos.')
   })

@@ -1,6 +1,6 @@
 import type { RouteObject } from 'react-router'
-import { LoginPage, SetupPage } from '@features/auth'
-import { CategoriesPage, ProductsPage } from '@features/catalog'
+import { ForgotPasswordPage, LoginPage, ResetPasswordPage, SetupPage } from '@features/auth'
+import { CategoriesPage } from '@features/catalog'
 import { DashboardPage } from '@features/dashboard'
 import { InventoryPage } from '@features/inventory'
 import { PurchasesPage, SuppliersPage } from '@features/purchasing'
@@ -10,6 +10,7 @@ import { ShiftPage } from '@features/shifts'
 import { SitePickerPage, SitesPage } from '@features/sites'
 import { PanelLayout } from './layout/PanelLayout'
 import { NotFoundPage } from './NotFoundPage'
+import { ProductsRoute } from './ProductsRoute'
 import { RequireAdmin } from './RequireAdmin'
 import { RequireSession } from './RequireSession'
 import { RequireSite } from './RequireSite'
@@ -19,6 +20,8 @@ import { routes } from './navigation'
 export const appRoutes: RouteObject[] = [
   { path: routes.login, element: <LoginPage /> },
   { path: routes.setup, element: <SetupPage /> },
+  { path: routes.forgot, element: <ForgotPasswordPage /> },
+  { path: routes.resetPassword, element: <ResetPasswordPage /> },
   {
     element: <RequireSession />,
     children: [
@@ -35,7 +38,7 @@ export const appRoutes: RouteObject[] = [
             children: [
               { index: true, element: <DashboardPage /> },
               { path: routes.sales, element: <SalesPage /> },
-              { path: routes.products, element: <ProductsPage /> },
+              { path: routes.products, element: <ProductsRoute /> },
               { path: routes.categories, element: <CategoriesPage /> },
               { path: routes.inventory, element: <InventoryPage /> },
               { path: routes.shift, element: <ShiftPage /> },

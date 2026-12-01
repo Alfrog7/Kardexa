@@ -1,0 +1,47 @@
+# Modo desarrollo: Docker Compose carga este archivo solo, encima de docker-compose.yml.
+#
+#   docker compose up --build --watch     # panel y API reflejando los cambios (dejar la terminal abierta)
+#
+# Frontend: los archivos se copian al contenedor y Vite los recarga en segundos.
+# Backend: al cambiar Java o recursos se reconstruye la imagen y se reinicia la API.
+# Para la versión compilada: docker compose -f docker-compose.yml up -d --build
+
+services:
+  backend:
+    develop:
+      watch:
+        - action: rebuild
+          path: ./backend/src/main
+        - action: rebuild
+          path: ./backend/pom.xml
+
+  frontend:
+    image: kardexa/frontend:dev
+    build:
+      context: ./frontend
+      target: dev
+    environment:
+      API_PROXY_TARGET: http://backend:8080
+    ports: !override
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5173/ > /dev/null || exit 1"]
+      start_period: 20s
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend/src
+          target: /src/src
+        - action: sync
+          path: ./frontend/public
+          target: /src/public
+        - action: sync
+          path: ./frontend/index.html
+          target: /src/index.html
+        - action: sync
+          path: ./frontend/vite.config.ts
+          target: /src/vite.config.ts
+        - action: rebuild
+          path: ./frontend/package.json
+        - action: rebuild
+          path: ./frontend/package-lock.json

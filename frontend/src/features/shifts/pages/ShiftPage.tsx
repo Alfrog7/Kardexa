@@ -4,7 +4,11 @@ import { routes } from '@app/navigation'
 import { ApiError } from '@shared/api/http'
 import { useSession } from '@shared/auth/session'
 import { formatDateTime, formatMoney, formatQuantity } from '@shared/lib/format'
+import { Button } from '@shared/ui/Button'
 import { Dialog } from '@shared/ui/Dialog'
+import { Icon } from '@shared/ui/Icon'
+import { KpiStrip } from '@shared/ui/KpiStrip'
+import { PageHeader } from '@shared/ui/PageHeader'
 import { Toast } from '@shared/ui/Toast'
 import {
   closeShift,
@@ -185,9 +189,10 @@ export function ShiftPage() {
 
   return (
     <section className="page">
-      <header className="page__header">
-        <h1>Mi turno</h1>
-      </header>
+      <PageHeader
+        title="Mi turno"
+        subtitle="Marca tu ingreso, cuenta lo que te quedó y cierra con el cuadre de tu caja."
+      />
 
       {loading ? <p className="muted">Cargando…</p> : null}
 
@@ -200,9 +205,9 @@ export function ShiftPage() {
               {error}
             </p>
           ) : null}
-          <button className="button shift__action" type="button" disabled={busy} onClick={() => void handleOpen()}>
+          <Button className="shift__action" disabled={busy} onClick={() => void handleOpen()}>
             {busy ? 'Marcando…' : 'Marcar ingreso'}
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -245,12 +250,12 @@ export function ShiftPage() {
             </p>
           ) : null}
           <div className="shift__steps">
-            <button className="button button--secondary" type="button" disabled={busy} onClick={() => setStep('count')}>
+            <Button variant="secondary" disabled={busy} onClick={() => setStep('count')}>
               Volver al conteo
-            </button>
-            <button className="button" type="submit" disabled={busy}>
+            </Button>
+            <Button type="submit" disabled={busy}>
               Cerrar turno
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}
@@ -286,9 +291,9 @@ export function ShiftPage() {
                         <strong>{product.name}</strong>
                         <span className="muted">Registrado: {formatQuantity(product.stock)}</span>
                       </span>
-                      <button className="button button--secondary" type="button" onClick={() => addProduct(product.id)}>
+                      <Button variant="secondary" onClick={() => addProduct(product.id)}>
                         Agregar {product.name}
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>
@@ -317,14 +322,15 @@ export function ShiftPage() {
                           ) : null}
                           {wrong ? <span className="shift__wrong">No puede ser más de lo registrado.</span> : null}
                         </label>
-                        <button
-                          className="link-button shift__remove"
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          className="shift__remove"
                           aria-label={`No contar ${product.name}`}
                           onClick={() => setRemoved((current) => [...current, product.id])}
                         >
+                          <Icon name="close" size={14} />
                           Quitar
-                        </button>
+                        </Button>
                         <input
                           id={`left-${product.id}`}
                           className="shift__quantity"
@@ -341,6 +347,19 @@ export function ShiftPage() {
                 </ul>
               )}
               {counted.length > 0 ? (
+                <KpiStrip
+                  label="Avance del conteo"
+                  items={[
+                    { label: 'Productos a contar', value: counted.length },
+                    {
+                      label: 'Ya contados',
+                      value: counted.filter((product) => (leftovers[product.id] ?? '').trim() !== '').length,
+                    },
+                    { label: 'Vendido hasta ahora', value: formatMoney(String(countedTotal)) },
+                  ]}
+                />
+              ) : null}
+              {counted.length > 0 ? (
                 <p className="shift__preview">
                   Vendido por conteo hasta ahora: <strong>{formatMoney(String(countedTotal))}</strong>
                 </p>
@@ -350,9 +369,10 @@ export function ShiftPage() {
                   {error}
                 </p>
               ) : null}
-              <button className="button shift__action" type="submit" disabled={busy}>
+              <Button className="shift__action" type="submit" disabled={busy}>
                 Continuar
-              </button>
+                <Icon name="arrowRight" size={16} />
+              </Button>
               <nav className="shift__links" aria-label="Accesos del turno">
                 <Link to={routes.inventory}>Registrar entrada</Link>
                 <Link to={routes.sales}>Ir a Ventas</Link>
@@ -425,12 +445,12 @@ export function ShiftPage() {
           </ul>
           <p className="muted">Tu turno terminó. Cuando empieces el siguiente, vuelve a marcar tu ingreso.</p>
           <div className="shift__steps shift__noprint">
-            <button className="button button--secondary" type="button" onClick={() => window.print()}>
+            <Button variant="secondary" onClick={() => window.print()}>
               Imprimir resumen
-            </button>
-            <button className="button button--secondary" type="button" disabled={busy} onClick={() => void handleOpen()}>
+            </Button>
+            <Button disabled={busy} onClick={() => void handleOpen()}>
               Marcar nuevo ingreso
-            </button>
+            </Button>
           </div>
         </section>
       ) : null}
@@ -443,12 +463,12 @@ export function ShiftPage() {
               horario, espera: al cerrar se descuenta lo vendido del stock y el turno no se puede reabrir.
             </p>
             <div className="shift__confirm-actions">
-              <button className="button button--secondary" type="button" disabled={busy} onClick={() => setConfirming(false)}>
+              <Button variant="secondary" disabled={busy} onClick={() => setConfirming(false)}>
                 Todavía no
-              </button>
-              <button className="button" type="button" disabled={busy} onClick={() => void handleClose()}>
+              </Button>
+              <Button disabled={busy} onClick={() => void handleClose()}>
                 {busy ? 'Cerrando…' : 'Sí, cerrar turno'}
-              </button>
+              </Button>
             </div>
           </div>
         </Dialog>

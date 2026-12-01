@@ -73,6 +73,8 @@ export interface ReceiptProduct {
   code: string
   name: string
   stock: string
+  /** Ruta de la imagen, si la tiene. */
+  imageUrl?: string | null
 }
 
 /** Los productos activos para marcar lo que llegó (máximo 100: el tope de la API). */

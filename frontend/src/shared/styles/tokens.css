@@ -1,43 +1,53 @@
 /*
- * Tokens de diseño de Kardexa.
- * Fuente: docs/marca.md. El ámbar se reserva para estados que requieren atención.
- * Mundo visual: la tarjeta de kárdex, es decir papel crema, tinta verde y líneas de registro.
+ * Tokens de diseño de Kardexa. Fuente: docs/DESIGN_SYSTEM.md (escala Zinc pura, sin tintes verdosos).
+ * Los tokens `--bg-*`, `--border-*`, `--text-*` y `--brand-*` son los del documento; los `--color-*` son los alias
+ * que ya usa el resto de la app y apuntan a ellos.
  */
 :root {
   color-scheme: light dark;
 
-  /* Marca */
-  --color-primary: #0f766e;
-  --color-primary-hover: #115e59;
+  /* ── Escala del sistema de diseño (tema claro: el mismo Zinc, invertido) ── */
+  --bg-canvas: #f4f4f5;
+  --bg-sidebar: #1c1c21;
+  --bg-surface: #ffffff;
+  --bg-surface-subtle: #f1f1f3;
+  --bg-elevated: #ffffff;
+  --border-subtle: rgb(9 9 11 / 0.14);
+  --border-strong: rgb(9 9 11 / 0.26);
+  --border-faint: rgb(9 9 11 / 0.09);
+  --border-input: rgb(9 9 11 / 0.22);
+  --hover-faint: rgb(9 9 11 / 0.035);
+  --hover-soft: rgb(9 9 11 / 0.07);
+  --text-primary: #09090b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --brand-primary: #10b981;
+  --brand-hover: #059669;
+  --brand-on: #042f1e;
+
+  /* ── Alias que usa la app ── */
+  --color-primary: #047857; /* texto y enlaces sobre fondo claro: Emerald 700 */
+  --color-primary-hover: #065f46;
   --color-primary-contrast: #ffffff;
   --color-accent: #d97706;
 
-  /* Superficie de marca (ingreso y barra lateral): verde profundo en ambos temas */
-  --color-brand-deep: #0c2f2a;
-  --color-brand-deep-raised: #14483f;
-  --color-on-brand: #f6f1e7;
-  --color-on-brand-muted: #a9cbc3;
-  --color-brand-line: rgb(169 203 195 / 0.24);
-  --color-brand-signal: #5eead4;
+  /* Superficie de marca (ingreso y barra lateral): grafito en ambos temas */
+  --color-brand-deep: var(--bg-sidebar);
+  --color-brand-deep-raised: #2a2a31;
+  --color-on-brand: #fafafa;
+  --color-on-brand-muted: #b4b4bd;
+  --color-brand-line: #34343c;
+  --color-brand-signal: #10b981;
   --color-brand-warn: #fbbf24;
 
-  /* Papel de kárdex: la tarjeta que aparece en el ingreso, igual en ambos temas */
-  --paper: #f8f3e6;
-  --paper-rule: #cfd9cb;
-  --paper-ink: #12342e;
-  --paper-ink-soft: #4a635d;
-  --paper-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 2px 4px rgb(5 25 21 / 0.18), 0 28px 60px -12px rgb(5 25 21 / 0.55);
+  --color-text: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
 
-  /* Texto */
-  --color-text: #12342e;
-  --color-text-secondary: #3d564f;
-  --color-text-muted: #53675f;
-
-  /* Superficies */
-  --color-bg: #f6f1e5;
-  --color-surface: #fffdf7;
-  --color-surface-soft: #ede6d4;
-  --color-border: #ddd4be;
+  --color-bg: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-soft: var(--bg-surface-subtle);
+  --color-border: var(--border-subtle);
 
   /* Estados */
   --color-danger: #b91c1c;
@@ -46,23 +56,27 @@
 
   /* Tipografía */
   --font-sans: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
-  --font-display: 'Young Serif', Georgia, 'Times New Roman', serif;
+  --font-display: var(--font-sans);
+  --font-size-xs: 0.6875rem; /* 11 px: encabezados de tabla y badges */
+  --font-size-ui: 0.8125rem; /* 13 px: botones, controles y celdas */
   --font-size-sm: 0.875rem;
   --font-size-md: 1rem;
   --font-size-lg: 1.25rem;
   --font-size-xl: 1.75rem;
 
-  /* Espaciado y forma */
+  /* Espaciado y forma (rounded-md = 6 px, rounded-lg = 8 px) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --shadow-sm: 0 1px 2px rgb(18 52 46 / 0.06), 0 2px 6px rgb(18 52 46 / 0.06);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --control-height: 2.25rem; /* h-9: todo control de una misma barra */
+  --shadow-sm: 0 1px 2px rgb(9 9 11 / 0.06);
+  --shadow-md: 0 8px 24px -6px rgb(9 9 11 / 0.18), 0 2px 4px rgb(9 9 11 / 0.06);
 
   --sidebar-width: 15.5rem;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -70,24 +84,31 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-primary: #2dd4bf;
-    --color-primary-hover: #5eead4;
-    --color-primary-contrast: #042f2e;
+    --bg-canvas: #17171b;
+    --bg-sidebar: #1c1c21;
+    --bg-surface: #212127;
+    --bg-surface-subtle: #27272e;
+    --bg-elevated: #2e2e36;
+    --border-subtle: rgb(255 255 255 / 0.12);
+    --border-strong: rgb(255 255 255 / 0.22);
+    --border-faint: rgb(255 255 255 / 0.08);
+    --border-input: rgb(255 255 255 / 0.16);
+    --hover-faint: rgb(255 255 255 / 0.035);
+    --hover-soft: rgb(255 255 255 / 0.08);
+    --text-primary: #fafafa;
+    --text-secondary: #b4b4bd;
+    --text-muted: #8b8b96;
+
+    --color-primary: #10b981;
+    --color-primary-hover: #34d399;
+    --color-primary-contrast: #042f1e;
     --color-accent: #fbbf24;
-
-    --color-text: #eef4ef;
-    --color-text-secondary: #cbd9d3;
-    --color-text-muted: #98aea6;
-
-    --color-bg: #0b1816;
-    --color-surface: #112420;
-    --color-surface-soft: #193029;
-    --color-border: #28403a;
 
     --color-danger: #f87171;
     --color-warning-bg: #3a2306;
     --color-warning-text: #fcd34d;
 
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-md: 0 8px 24px -6px rgb(0 0 0 / 0.6);
   }
 }

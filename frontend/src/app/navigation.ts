@@ -2,6 +2,8 @@
 export const routes = {
   login: '/ingresar',
   setup: '/registro-inicial',
+  forgot: '/recuperar-contrasena',
+  resetPassword: '/restablecer-contrasena',
   dashboard: '/',
   sales: '/ventas',
   products: '/productos',

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { ApiError } from '@shared/api/http'
 import type { Category } from '../api/categories'
 import type { Product, ProductRequest, Unit } from '../api/products'
+import { ProductImagePicker } from './ProductImagePicker'
 
 const UNITS: { value: Unit; label: string }[] = [
   { value: 'UNIT', label: 'Unidad' },
@@ -35,12 +36,17 @@ interface ProductFormProps {
   /** Producto que se edita; sin él, el formulario crea uno nuevo. */
   product?: Product
   categories: Category[]
-  /** `initialStock` solo llega al crear y si se escribió una cantidad mayor que 0. */
-  onSubmit: (request: ProductRequest, initialStock?: string) => Promise<void>
+  /**
+   * `initialStock` solo llega al crear y si se escribió una cantidad mayor que 0. `image`: archivo nuevo,
+   * `null` para quitar la actual o `undefined` si no cambia.
+   */
+  onSubmit: (request: ProductRequest, initialStock?: string, image?: File | null) => Promise<void>
+  onCancel: () => void
 }
 
 /** Alta y edición. Se monta al abrir el drawer, así que cada apertura empieza limpia. */
-export function ProductForm({ product, categories, onSubmit }: ProductFormProps) {
+export function ProductForm({ product, categories, onSubmit, onCancel }: ProductFormProps) {
+  const [image, setImage] = useState<File | null>()
   const [code, setCode] = useState(product?.code ?? '')
   const [name, setName] = useState(product?.name ?? '')
   const [categoryId, setCategoryId] = useState(product?.categoryId ?? '')
@@ -78,7 +84,7 @@ export function ProductForm({ product, categories, onSubmit }: ProductFormProps)
 
     setSaving(true)
     try {
-      await onSubmit(request, !product && Number(stock) > 0 ? stock : undefined)
+      await onSubmit(request, !product && Number(stock) > 0 ? stock : undefined, image)
     } catch (error) {
       showError(error)
       setSaving(false)
@@ -117,6 +123,8 @@ export function ProductForm({ product, categories, onSubmit }: ProductFormProps)
 
   return (
     <form className="form" noValidate onSubmit={handleSubmit}>
+      <div className="product-form__layout">
+      <ProductImagePicker name={name} current={product?.imageUrl} image={image} onChange={setImage} />
       <div className="product-form__grid">
         <div className="field">
           <label htmlFor="product-code">Código</label>
@@ -131,8 +139,8 @@ export function ProductForm({ product, categories, onSubmit }: ProductFormProps)
             onChange={(event) => setCode(event.target.value)}
           />
           {product ? null : (
-            <p id="product-code-hint" className="muted">
-              Opcional: déjalo vacío y se asigna el siguiente (P-0001, P-0002…).
+            <p id="product-code-hint" className="field__hint">
+              Vacío: se asigna solo (P-0001…).
             </p>
           )}
           {errorOf('code')}
@@ -217,12 +225,13 @@ export function ProductForm({ product, categories, onSubmit }: ProductFormProps)
               aria-describedby={errors.initialStock ? 'product-initialStock-error' : 'product-initial-stock-hint'}
               onChange={(event) => setInitialStock(event.target.value)}
             />
-            <p id="product-initial-stock-hint" className="muted">
-              Opcional: lo que ya tienes en el local. Después, el stock sube con las compras.
+            <p id="product-initial-stock-hint" className="field__hint">
+              Opcional: lo que ya tienes en el local.
             </p>
             {errorOf('initialStock')}
           </div>
         )}
+      </div>
       </div>
 
       {product ? (
@@ -239,9 +248,14 @@ export function ProductForm({ product, categories, onSubmit }: ProductFormProps)
         </p>
       ) : null}
 
-      <button className="button" type="submit" disabled={saving}>
-        {product ? 'Guardar cambios' : 'Crear producto'}
-      </button>
+      <div className="dialog__actions">
+        <button className="button button--secondary" type="button" onClick={onCancel}>
+          Cancelar
+        </button>
+        <button className="button" type="submit" disabled={saving}>
+          {product ? 'Guardar cambios' : 'Crear producto'}
+        </button>
+      </div>
     </form>
   )
 }

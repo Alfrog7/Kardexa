@@ -72,7 +72,8 @@ class SecurityConfig {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> {
-                    auth.requestMatchers(HttpMethod.POST, API + "/auth/setup", API + "/auth/login").permitAll();
+                    auth.requestMatchers(HttpMethod.POST, API + "/auth/setup", API + "/auth/login",
+                            API + "/auth/forgot-password", API + "/auth/reset-password").permitAll();
                     auth.requestMatchers(HttpMethod.GET, API + "/auth/setup-status").permitAll();
                     auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
                     auth.requestMatchers("/actuator/health", "/actuator/health/**").permitAll();

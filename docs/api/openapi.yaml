@@ -131,6 +131,85 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '422': { $ref: '#/components/responses/BusinessRuleViolation' }
 
+  /auth/forgot-password:
+    post:
+      tags: [auth]
+      operationId: forgotPassword
+      summary: Envía por correo un enlace para restablecer la contraseña (público)
+      description: Responde igual exista o no el correo. El enlace vale 30 minutos y se usa una vez.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '204': { description: Solicitud recibida }
+        '400': { $ref: '#/components/responses/ValidationError' }
+
+  /auth/reset-password:
+    post:
+      tags: [auth]
+      operationId: resetPassword
+      summary: Elige una contraseña nueva con el enlace recibido por correo (público)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token: { type: string }
+                newPassword: { type: string, minLength: 8, maxLength: 72 }
+      responses:
+        '204': { description: Contraseña actualizada }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+
+  /notifications:
+    get:
+      tags: [notifications]
+      operationId: listNotifications
+      summary: Avisos de la campana (ADMIN todos; EMPLOYEE los de stock de su sede)
+      responses:
+        '200':
+          description: Los 30 avisos más recientes y cuántos no ha leído quien consulta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  unread: { type: integer }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        type: { type: string, example: SALE }
+                        severity: { type: string, enum: [INFO, SUCCESS, WARNING, DANGER] }
+                        title: { type: string }
+                        message: { type: string }
+                        link: { type: string, nullable: true }
+                        createdAt: { type: string, format: date-time }
+                        unread: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /notifications/read:
+    post:
+      tags: [notifications]
+      operationId: markNotificationsRead
+      summary: Marca como leídos los avisos existentes hasta ahora
+      responses:
+        '204': { description: Avisos marcados como leídos }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /users:
     get:
       tags: [users]

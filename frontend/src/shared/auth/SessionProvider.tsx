@@ -12,13 +12,15 @@ interface SessionProviderProps {
 
 export function SessionProvider({ children, initialSession }: SessionProviderProps) {
   // Sin sesión de prueba, se restaura la guardada: recargar la página no obliga a ingresar de nuevo.
-  const [restored] = useState(() => initialSession ?? loadSession())
+  // El token se entrega a las peticiones una sola vez, al montar: si se hiciera en cada render, al vencer la sesión
+  // volvería a instalarse el token viejo y el ingreso siguiente saldría con él (la API lo rechazaría con 401).
+  const [restored] = useState(() => {
+    const session = initialSession ?? loadSession()
+    if (session) setAccessToken(session.token)
+    return session
+  })
   const [user, setUser] = useState<SessionUser | undefined>(restored?.user)
   const [expired, setExpired] = useState(false)
-
-  if (restored) {
-    setAccessToken(restored.token)
-  }
 
   const start = useCallback((session: Session) => {
     setAccessToken(session.token)

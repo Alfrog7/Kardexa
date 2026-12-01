@@ -122,9 +122,9 @@ describe('rutas del panel', () => {
     renderAt('/ingresar', null)
 
     expect(screen.queryByRole('navigation', { name: 'Módulos' })).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Usuario')).toHaveAttribute('type', 'email')
+    expect(screen.getByLabelText('Usuario o Correo')).toHaveAttribute('type', 'email')
     expect(screen.getByLabelText('Contraseña')).toHaveAttribute('type', 'password')
-    expect(screen.getByRole('button', { name: 'Ingresar' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Ingresar a Kardexa' })).toBeEnabled()
   })
 
   it('el administrador sin sede elegida pasa por la elección de sede', () => {
@@ -157,11 +157,11 @@ describe('rutas del panel', () => {
 
   it('la trabajadora ve el nombre de su sede, sin poder cambiarla', async () => {
     setActiveSite(undefined)
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify({ id: 'sede-2', name: 'Monserrate', address: null, active: true }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
+    // Una respuesta nueva por llamada: la campana también consulta sus avisos y un cuerpo solo se lee una vez.
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      String(input).includes('/notifications')
+        ? Response.json({ items: [], unread: 0 })
+        : Response.json({ id: 'sede-2', name: 'Monserrate', address: null, active: true }),
     )
     renderAt('/', {
       token: 't',

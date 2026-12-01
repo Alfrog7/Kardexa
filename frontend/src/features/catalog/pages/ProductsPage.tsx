@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { ApiError } from '@shared/api/http'
 import { useCanEdit, useCanManage } from '@shared/auth/session'
 import { formatQuantity } from '@shared/lib/format'
+import { Button } from '@shared/ui/Button'
 import { Dialog } from '@shared/ui/Dialog'
+import { FilterToolbar, SearchField, SelectField } from '@shared/ui/FilterToolbar'
+import { PageHeader } from '@shared/ui/PageHeader'
 import { Toast } from '@shared/ui/Toast'
 import { useViewMode } from '@shared/ui/useViewMode'
 import { ViewToggle } from '@shared/ui/ViewToggle'
@@ -12,8 +15,10 @@ import {
   createProduct,
   deleteProduct,
   registerInitialStock,
+  removeProductImage,
   searchProducts,
   updateProduct,
+  uploadProductImage,
   type Product,
   type ProductPage,
   type ProductRequest,
@@ -51,8 +56,15 @@ function messageOf(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Algo salió mal. Inténtalo otra vez.'
 }
 
+/** Formulario de ajuste que aporta `app` (es de Inventario; una funcionalidad no importa de otra, ADR 0005). */
+export type RenderStockAdjustment = (
+  product: Product,
+  actions: { done: () => void; cancel: () => void },
+) => ReactNode
+
 /** Productos (HU-06, HU-07, HU-10): búsqueda, filtros, marca de stock crítico, alta y edición. */
-export function ProductsPage() {
+export function ProductsPage({ stockAdjustment }: { stockAdjustment?: RenderStockAdjustment }) {
+  const [adjusting, setAdjusting] = useState<Product>()
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
   const [categoryId, setCategoryId] = useState('')
@@ -119,12 +131,15 @@ export function ProductsPage() {
   const loading = result?.query !== query
   const found = result?.page
 
-  async function handleSubmit(request: ProductRequest, initialStock?: string) {
+  async function handleSubmit(request: ProductRequest, initialStock?: string, image?: File | null) {
     let message = `Producto ${request.name} guardado.`
+    let id: string
     if (form.kind === 'edit') {
-      await updateProduct(form.product.id, request)
+      id = form.product.id
+      await updateProduct(id, request)
     } else {
       const created = await createProduct(request)
+      id = created.id
       message = `Producto ${created.name} creado con el código ${created.code}.`
       if (initialStock) {
         try {
@@ -134,6 +149,13 @@ export function ProductsPage() {
           message += ` No se registró el stock inicial: ${messageOf(error)} Agrégalo desde Inventario.`
         }
       }
+    }
+    // El producto ya está guardado: si la imagen falla, se avisa y se puede subir desde su ficha.
+    try {
+      if (image) await uploadProductImage(id, image)
+      else if (image === null) await removeProductImage(id)
+    } catch (error) {
+      message += ` No se guardó la imagen: ${messageOf(error)}`
     }
     setNotice(message)
     setAttempt((value) => value + 1)
@@ -192,6 +214,7 @@ export function ProductsPage() {
     onView: (product: Product) => setForm({ kind: 'view', product }),
     onEdit: (product: Product) => setForm({ kind: 'edit', product }),
     onDelete: (product: Product) => setRemoval({ product }),
+    onAdjust: stockAdjustment ? (product: Product) => setAdjusting(product) : undefined,
   }
 
   const drawerTitle =
@@ -199,21 +222,21 @@ export function ProductsPage() {
 
   return (
     <section className="page">
-      <header className="page__header page__header--spread">
-        <div>
-          <h1>Productos</h1>
-          <p className="page__subtitle">Tu catálogo: precios, stock y estado de cada producto.</p>
-        </div>
-        {canEdit ? (
-          <button className="button" type="button" onClick={() => setForm({ kind: 'create' })}>
-            <Icon name="plus" size={18} />
-            Nuevo producto
-          </button>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Productos"
+        subtitle="Tu catálogo: precios, stock y estado de cada producto."
+        primary={
+          canEdit ? (
+            <Button onClick={() => setForm({ kind: 'create' })}>
+              <Icon name="plus" size={16} />
+              Nuevo producto
+            </Button>
+          ) : null
+        }
+      />
 
       {form.kind !== 'closed' ? (
-        <Dialog variant="drawer" title={drawerTitle} onClose={() => setForm({ kind: 'closed' })}>
+        <Dialog variant="drawer" className="dialog--product" title={drawerTitle} onClose={() => setForm({ kind: 'closed' })}>
           {form.kind === 'view' ? (
             <ProductDetail
               product={form.product}
@@ -227,8 +250,26 @@ export function ProductsPage() {
               product={form.kind === 'edit' ? form.product : undefined}
               categories={categories}
               onSubmit={handleSubmit}
+              onCancel={() => setForm({ kind: 'closed' })}
             />
           )}
+        </Dialog>
+      ) : null}
+
+      {adjusting && stockAdjustment ? (
+        <Dialog
+          variant="drawer"
+          className="dialog--product"
+          title={`Ajustar stock de ${adjusting.name}`}
+          onClose={() => setAdjusting(undefined)}>
+          {stockAdjustment(adjusting, {
+            cancel: () => setAdjusting(undefined),
+            done: () => {
+              setNotice(`Stock de ${adjusting.name} ajustado.`)
+              setAdjusting(undefined)
+              setAttempt((value) => value + 1)
+            },
+          })}
         </Dialog>
       ) : null}
 
@@ -242,13 +283,13 @@ export function ProductsPage() {
                 </p>
                 <p>Al inhabilitarlo deja de aparecer en las ventas, pero su historial se conserva y puedes reactivarlo cuando quieras.</p>
                 <div className="dialog__actions">
-                  <button className="button button--secondary" type="button" onClick={() => setRemoval(undefined)}>
+                  <Button variant="secondary" onClick={() => setRemoval(undefined)}>
                     Cancelar
-                  </button>
+                  </Button>
                   {removal.product.active ? (
-                    <button className="button" type="button" disabled={removal.busy} onClick={() => void deactivateInstead()}>
+                    <Button disabled={removal.busy} onClick={() => void deactivateInstead()}>
                       Inhabilitar producto
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
               </>
@@ -260,12 +301,12 @@ export function ProductsPage() {
                 </p>
                 <p className="muted">Solo se puede eliminar un producto que nunca tuvo compras, ventas ni ajustes.</p>
                 <div className="dialog__actions">
-                  <button className="button button--secondary" type="button" onClick={() => setRemoval(undefined)}>
+                  <Button variant="secondary" onClick={() => setRemoval(undefined)}>
                     Cancelar
-                  </button>
-                  <button className="button button--danger" type="button" disabled={removal.busy} onClick={() => void confirmRemoval()}>
+                  </Button>
+                  <Button className="button--danger" disabled={removal.busy} onClick={() => void confirmRemoval()}>
                     Eliminar producto
-                  </button>
+                  </Button>
                 </div>
               </>
             )}
@@ -281,36 +322,40 @@ export function ProductsPage() {
         </p>
       ) : null}
 
-      <div className="toolbar products__filters" role="search">
-        <div className="field toolbar__grow">
-          <label htmlFor="products-search">Buscar por nombre o código</label>
-          <input
-            id="products-search"
-            type="search"
-            value={text}
-            maxLength={100}
-            onChange={(event) => setText(event.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="products-category">Categoría</label>
-          <select
-            id="products-category"
-            value={categoryId}
-            onChange={(event) => {
-              setCategoryId(event.target.value)
-              setPage(0)
-            }}
-          >
-            <option value="">Todas</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.active ? category.name : `${category.name} (desactivada)`}
-              </option>
-            ))}
-          </select>
-        </div>
-        <label className="check">
+      <FilterToolbar
+        label="Filtros de productos"
+        aside={
+          <>
+            {found && found.content.length > 0 ? (
+              <span>{found.totalElements === 1 ? '1 producto' : `${found.totalElements} productos`}</span>
+            ) : null}
+            <ViewToggle value={view} onChange={setView} />
+          </>
+        }
+      >
+        <SearchField
+          label="Buscar por nombre o código"
+          placeholder="Buscar por nombre o código…"
+          value={text}
+          maxLength={100}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <SelectField
+          label="Categoría"
+          value={categoryId}
+          onChange={(event) => {
+            setCategoryId(event.target.value)
+            setPage(0)
+          }}
+        >
+          <option value="">Todas</option>
+          {categories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {category.active ? category.name : `${category.name} (desactivada)`}
+            </option>
+          ))}
+        </SelectField>
+        <label className="check filter-check">
           <input
             type="checkbox"
             checked={criticalOnly}
@@ -321,8 +366,7 @@ export function ProductsPage() {
           />
           Solo stock crítico
         </label>
-        <ViewToggle value={view} onChange={setView} />
-      </div>
+      </FilterToolbar>
 
       {loading ? (
         <p className="muted" role="status">
@@ -333,9 +377,9 @@ export function ProductsPage() {
       {result?.error && !loading ? (
         <div className="alert" role="alert">
           <p>{result.error}</p>
-          <button className="button button--secondary" type="button" onClick={() => setAttempt((value) => value + 1)}>
+          <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>
             Reintentar
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -343,46 +387,38 @@ export function ProductsPage() {
         <div className="empty-state card">
           <p>{q || categoryId || criticalOnly ? 'No hay productos con estos filtros.' : 'Aún no tienes productos.'}</p>
           {canEdit && !q && !categoryId && !criticalOnly ? (
-            <button className="button" type="button" onClick={() => setForm({ kind: 'create' })}>
-              Crear el primer producto
-            </button>
+            <Button onClick={() => setForm({ kind: 'create' })}>Crear el primer producto</Button>
           ) : null}
         </div>
       ) : null}
 
       {found && found.content.length > 0 ? <ProductView mode={view} products={found.content} handlers={handlers} /> : null}
 
-      {found && found.content.length > 0 ? (
-        <p className="muted products__total">
-          {found.totalElements === 1 ? '1 producto' : `${found.totalElements} productos`}
-        </p>
-      ) : null}
-
       {found && (found.totalPages > 1 || found.page > 0) ? (
         <nav className="products__pagination" aria-label="Páginas de productos">
-          <button
-            className="button button--secondary button--icon"
-            type="button"
+          <span>
+            Página {found.page + 1} de {Math.max(found.totalPages, found.page + 1)}
+          </span>
+          <Button
+            variant="ghost"
+            icon
             aria-label="Anterior"
             title="Anterior"
             disabled={found.page === 0 || loading}
             onClick={() => setPage(found.page - 1)}
           >
-            <Icon name="chevronLeft" />
-          </button>
-          <span>
-            Página {found.page + 1} de {Math.max(found.totalPages, found.page + 1)}
-          </span>
-          <button
-            className="button button--secondary button--icon"
-            type="button"
+            <Icon name="chevronLeft" size={16} />
+          </Button>
+          <Button
+            variant="ghost"
+            icon
             aria-label="Siguiente"
             title="Siguiente"
             disabled={found.page + 1 >= found.totalPages || loading}
             onClick={() => setPage(found.page + 1)}
           >
-            <Icon name="chevronRight" />
-          </button>
+            <Icon name="chevronRight" size={16} />
+          </Button>
         </nav>
       ) : null}
     </section>

@@ -4,6 +4,7 @@ interface DialogProps {
   title: string
   /** `modal` para formularios cortos; `drawer` entra por la derecha para los largos. */
   variant?: 'modal' | 'drawer'
+  className?: string
   onClose: () => void
   children: ReactNode
 }
@@ -13,7 +14,7 @@ interface DialogProps {
  * Se abre al montarse, así que quien la usa la renderiza solo cuando corresponde.
  * El campo con `data-autofocus` recibe el foco inicial.
  */
-export function Dialog({ title, variant = 'modal', onClose, children }: DialogProps) {
+export function Dialog({ title, variant = 'modal', className, onClose, children }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -27,10 +28,11 @@ export function Dialog({ title, variant = 'modal', onClose, children }: DialogPr
   return (
     <dialog
       ref={dialog}
-      className={`dialog dialog--${variant}`}
+      className={`dialog dialog--${variant}${className ? ` ${className}` : ''}`}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault()
+        event.stopPropagation() // con dos ventanas apiladas, Escape solo cierra la de arriba
         onClose()
       }}
     >

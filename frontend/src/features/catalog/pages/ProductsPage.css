@@ -1,15 +1,15 @@
-.products__filters .check {
-  align-self: center;
-  min-height: 2.5rem;
-}
-
 /* Además de la etiqueta con texto, una franja ámbar marca el producto en stock crítico. */
 .products__row--critical td:first-child {
   box-shadow: inset 4px 0 0 var(--color-accent);
 }
 
 .products__row--inactive {
-  background: var(--color-surface-soft);
+  background: var(--hover-faint);
+}
+
+.products__code {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
 }
 
 .products__name {
@@ -18,24 +18,123 @@
   gap: var(--space-2);
 }
 
-.products__total {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  text-align: right;
-}
-
 .products__pagination {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
+  justify-content: flex-end;
+  gap: var(--space-2);
+  font-size: var(--font-size-ui);
+  color: var(--text-muted);
 }
 
+/* Panel lateral de producto (ficha, alta, edición y ajuste): una columna y acciones al pie. */
+.dialog--product .dialog__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.dialog--product .dialog__body > .form,
+.dialog--product .product-detail {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* La barra de acciones queda abajo del panel en las cuatro vistas, también en la ficha. */
+.dialog--product .dialog__body > .form > .dialog__actions,
+.dialog--product .product-detail > .dialog__actions {
+  position: sticky;
+  bottom: calc(var(--space-6) * -1); /* siempre a la vista aunque el formulario tenga scroll */
+  margin: auto calc(var(--space-6) * -1) calc(var(--space-6) * -1);
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--border-faint);
+  background: var(--bg-sidebar);
+}
+
+.product-form__layout {
+  display: grid;
+  gap: var(--space-6);
+}
+
+/* Panel estrecho: la imagen, su botón y los campos comparten casi el mismo ancho. */
+.dialog.dialog--product.dialog--drawer {
+  width: min(22rem, 100vw);
+}
+
+/* Imagen arriba y centrada; sus botones y el texto de formatos debajo. */
+.product-media,
+.product-detail__media {
+  display: grid;
+  gap: var(--space-2);
+  width: min(15rem, 100%);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.product-media__actions,
+.product-detail__image-actions {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.product-detail__error {
+  grid-column: 1 / -1;
+}
+
+/* Sin barra de desplazamiento visible (se sigue desplazando con la rueda o el dedo). */
+.dialog--product,
+.dialog--product .dialog__body {
+  scrollbar-width: none;
+}
+
+.dialog--product::-webkit-scrollbar,
+.dialog--product .dialog__body::-webkit-scrollbar {
+  display: none;
+}
+
+/* Un campo por fila: se rellena de arriba abajo, sin huecos. */
 .product-form__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
+}
+
+.field .field__hint,
+.field__hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.product-media__frame {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface-subtle);
+}
+
+.product-media__frame img {
+  width: 100%;
+  height: 100%;
+  padding: var(--space-2);
+  object-fit: contain;
+}
+
+.product-media__frame span {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 /* Vista de tarjetas. */
@@ -151,54 +250,45 @@
 }
 
 /* Ficha del producto. */
-.product-detail {
-  display: grid;
-  gap: var(--space-6);
-}
-
-.product-detail__media {
-  display: grid;
-  gap: var(--space-3);
-}
-
 .product-detail__media .product-thumb--lg {
-  max-width: 20rem;
-}
-
-.product-detail__image-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
+  aspect-ratio: 1;
+  padding: var(--space-2);
+  border: 1px solid var(--border-subtle);
 }
 
 .product-detail__image-actions p {
-  flex-basis: 100%;
   margin: 0;
-  font-size: var(--font-size-sm);
+  font-size: 0.75rem;
 }
 
+/* Un dato por fila, con la misma forma que los campos del formulario. */
 .product-detail__data {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: var(--space-3) var(--space-4);
+  gap: var(--space-4);
   margin: 0;
+}
+
+.product-detail__data > div {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .product-detail__data dt {
-  color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .product-detail__data dd {
-  margin: 0;
-  font-weight: 600;
-}
-
-.product-detail__actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--control-height);
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-faint);
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  background: var(--bg-surface-subtle);
 }
 
 /* En móvil, la franja pasa de la celda a la ficha completa. */

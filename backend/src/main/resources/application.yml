@@ -34,7 +34,16 @@ spring:
     problemdetails:
       enabled: true
 
+  # Correo saliente (recuperar contraseña): se activa solo si defines SPRING_MAIL_HOST (+ SPRING_MAIL_PORT,
+  # SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD y, para STARTTLS, SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true y
+  # SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true). Sin él, el enlace se escribe en el log del backend.
+
 kardexa:
+  app:
+    # Dirección pública del frontend, para armar el enlace del correo de recuperación.
+    base-url: ${APP_BASE_URL:http://localhost:5173}
+  mail:
+    from: ${MAIL_FROM:Kardexa <no-reply@kardexa.local>}
   security:
     jwt:
       # Clave de firma HS256 (mínimo 32 bytes). El valor por defecto es solo para desarrollo:
