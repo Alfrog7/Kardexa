@@ -13,6 +13,8 @@ interface SiteFormProps {
   /** Sede que se edita; sin ella, el formulario crea una nueva. */
   site?: Site
   onSubmit: (data: SiteData) => Promise<void>
+  /** Con él, el pie lleva «Cancelar» junto al botón de guardar. */
+  onCancel?: () => void
 }
 
 function validate(data: SiteData): FieldErrors {
@@ -22,7 +24,7 @@ function validate(data: SiteData): FieldErrors {
 }
 
 /** Alta y edición de una sede (HU-19). Un nombre repetido se muestra junto a su campo. */
-export function SiteForm({ site, onSubmit }: SiteFormProps) {
+export function SiteForm({ site, onSubmit, onCancel }: SiteFormProps) {
   const [name, setName] = useState(site?.name ?? '')
   const [address, setAddress] = useState(site?.address ?? '')
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -59,6 +61,12 @@ export function SiteForm({ site, onSubmit }: SiteFormProps) {
     setErrors(fromApi)
     if (Object.keys(fromApi).length === 0) setFormError(error.message)
   }
+
+  const submit = (
+    <button className="button" type="submit" disabled={saving}>
+      {site ? 'Guardar cambios' : 'Crear sede'}
+    </button>
+  )
 
   function describe(field: FieldName) {
     return errors[field] ? { 'aria-invalid': true, 'aria-describedby': `site-${field}-error` } : {}
@@ -102,9 +110,16 @@ export function SiteForm({ site, onSubmit }: SiteFormProps) {
           {formError}
         </p>
       ) : null}
-      <button className="button" type="submit" disabled={saving}>
-        {site ? 'Guardar cambios' : 'Crear sede'}
-      </button>
+      {onCancel ? (
+        <div className="dialog__actions">
+          <button className="button button--secondary" type="button" onClick={onCancel}>
+            Cancelar
+          </button>
+          {submit}
+        </div>
+      ) : (
+        submit
+      )}
     </form>
   )
 }
