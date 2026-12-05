@@ -6,8 +6,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Sin publicar]
 
+## [v0.8-fase8] - 2026-12-05
+
 ### Agregado
 
+- **Recuperar contraseña:** «¿Olvidaste tu contraseña?» pide un enlace de un solo uso que vence a los 30 minutos (`POST /api/v1/auth/forgot-password` y `/reset-password`); la respuesta es la misma exista o no el correo. Sin SMTP configurado, el enlace aparece en el registro del servidor. Migración V21.
+- **Avisos y campana:** la base genera avisos y el panel los muestra en una campana. Migración V20.
+- **Docker con recarga:** `docker compose up --build --watch` levanta base, API y panel y refleja los cambios.
 - **Stock y kárdex por sede (HU-19, RN-13):** el stock, los movimientos, las ventas, las compras y los ajustes pertenecen a una sede (`siteId` en cada respuesta y filtro opcional en productos, kárdex, movimientos, ventas, compras, dashboard y exportaciones). Sin sede, el stock de un producto es la suma de todas; el stock crítico se evalúa por sede. El `EMPLOYEE` opera en la sede de su token. La migración V15 deja todo lo existente en la «Sede principal» con los mismos saldos (#163).
 - **Elección de sede del administrador:** al ingresar, el administrador ve sus sedes en tarjetas (más «Todas las sedes», solo para consultar) y elige con cuál trabajar; el panel muestra la sede actual y permite cambiarla. Las consultas y los registros de ventas, compras y ajustes viajan con esa sede. El empleado no elige: su sede la decidirá la #164. Una sede habilitada siempre debe quedar: la API responde 409 al inhabilitar la última (#163).
 - **Turnos con cierre por conteo (HU-22, API):** quien lleva la caja abre el turno de su sede (`POST /api/v1/shifts`, uno abierto por sede, con foto del stock de cada producto) y lo cierra contando lo que sobró (`POST /api/v1/shifts/{id}/close`). El sistema calcula lo vendido (stock registrado − sobrante), lo descuenta con una salida «Cierre de turno» en el kárdex y fija el monto esperado (ventas registradas + vendido × precio); un sobrante mayor que el stock responde 422 con el producto. Cierra el responsable o el administrador, y un turno cerrado no se modifica. El sobrante queda como stock inicial del turno siguiente. La migración V18 crea `shift` y `shift_item` (#167).
@@ -28,7 +33,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Cambiado
 
-- Las fases se renumeran: 8 · Sedes y turnos, 9 · Landing y 10 · Despliegue (#161).
+- **Rediseño del panel:** barra lateral y sistema de diseño nuevos; ingreso, Inicio, Ventas, Categorías, Usuarios, Sedes y el selector de sede rediseñados.
+- **Productos en paneles laterales:** ver, crear, editar y ajustar stock; imagen opcional, que se quita con confirmación.
+- **Registrar entrada:** panel lateral con buscador, cantidades con botones y revisión antes de confirmar.
+- Las fases se renumeran: 8 · Sedes y turnos, 9 · Venta rápida, 10 · Turnos y horarios, 11 · Cuentas y correo, 12 · Carga por lote, 13 · Landing y 14 · Despliegue.
+
+### Corregido
+
+- Tras vencer la sesión ya se puede volver a ingresar sin recargar la página.
 
 ## [v0.7-fase7] - 2026-11-14
 
