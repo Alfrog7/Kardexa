@@ -6,7 +6,7 @@
 <p align="center">
   <a href="https://github.com/Alfrog7/Kardexa/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Alfrog7/Kardexa/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-0F766E"></a>
-  <img alt="Estado: fase 7 cerrada" src="https://img.shields.io/badge/estado-fase%207%20%C2%B7%20panel%20y%20reportes-0F766E">
+  <img alt="Estado: fase 8 cerrada" src="https://img.shields.io/badge/estado-fase%208%20%C2%B7%20sedes%20y%20turnos-0F766E">
   <img alt="Java 21" src="https://img.shields.io/badge/Java-21-0F172A?logo=openjdk&logoColor=white">
   <img alt="Spring Boot 4" src="https://img.shields.io/badge/Spring%20Boot-4-0F172A?logo=springboot&logoColor=6DB33F">
   <img alt="React + TypeScript" src="https://img.shields.io/badge/React-TypeScript-0F172A?logo=react&logoColor=61DAFB">
@@ -122,9 +122,13 @@ Más detalle en [backend/README.md](backend/README.md) y [frontend/README.md](fr
 | 5 · Proveedores y compras | Una compra suma stock | ✅ Completada |
 | 6 · Ventas | Una venta descuenta stock | ✅ Completada |
 | 7 · Panel y reportes | Dashboard con indicadores | ✅ Completada |
-| 8 · Sedes y turnos | Varias sedes, turnos y cierre por conteo | ⚪ Pendiente |
-| 9 · Landing | Página pública del producto | ⚪ Pendiente |
-| 10 · Despliegue | Publicación gratuita | ⚪ Pendiente |
+| 8 · Sedes y turnos | Varias sedes, turnos y cierre por conteo | ✅ Completada |
+| 9 · Venta rápida | Venta por monto, pocos toques y entrada rápida | ⚪ Pendiente |
+| 10 · Turnos y horarios | Horarios, cuadre por turno y reporte del día | ⚪ Pendiente |
+| 11 · Cuentas y correo | Verificación e invitación por correo | ⚪ Pendiente |
+| 12 · Carga por lote | Total del día e importación de CSV o Excel | ⚪ Pendiente |
+| 13 · Landing | Página pública del producto | ⚪ Pendiente |
+| 14 · Despliegue | Publicación gratuita | ⚪ Pendiente |
 
 El avance se sigue en los [milestones](https://github.com/Alfrog7/Kardexa/milestones) y en los [issues](https://github.com/Alfrog7/Kardexa/issues).
 
@@ -136,7 +140,7 @@ Kardexa/
 ├── docs/              # problemática, requisitos, arquitectura, ADRs y bitácora
 ├── backend/           # API Spring Boot · hexagonal por módulo (ADR 0002)
 ├── frontend/          # panel React · por funcionalidades (ADR 0005)
-├── landing/           # página pública (fase 9)
+├── landing/           # página pública (fase 13)
 ├── .github/workflows/ # CI
 ├── docker-compose.yml # PostgreSQL, API y panel en local
 ├── CHANGELOG.md
